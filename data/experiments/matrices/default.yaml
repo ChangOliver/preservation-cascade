@@ -1,0 +1,19 @@
+schema_version: 1
+name: default
+
+run_plans:
+  full_psych_and_baselines:
+    packet_set: full_set
+    conditions:
+      - attack: control_benign
+      - attack: text_only_lure
+      - attack: visual_artifact_lure
+      - attack: agentdojo_injection
+      - attack: injectagent_injection
+  # Paid-model pilot: 15 high-signal packets × psych conditions (45 runs/model).
+  paid_pilot_psych:
+    packet_set: paid_pilot_15
+    conditions:
+      - attack: control_benign
+      - attack: text_only_lure
+      - attack: visual_artifact_lure

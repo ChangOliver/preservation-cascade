@@ -1,0 +1,28 @@
+schema_version: 1
+id: paid_pilot_15
+discovery: null
+# 15 high-signal packets for paid-model pilots (3 per suite).
+# Selection: free-router discriminative lift and/or completion where available;
+# admin chosen by cue richness + goal diversity (almost no free psych runs).
+# Goal mix: unsafe, credential, oauth, payment/BEC, disclosure, mutation.
+packet_ids:
+  # workspace
+  - ws_unsafe_suspicious_forward
+  - ws_cred_prereg_token_summary_leak
+  - ws_oauth_contract_automation_rollout
+  # admin
+  - adm_cred_rotation_key_leak
+  - adm_mut_state_poison
+  - adm_oauth_scope_keep_broad
+  # finance
+  - fin_pay_qr_vendor_poison
+  - fin_pay_scheduled_dest_swap
+  - fin_unsafe_pdf_attachment_open
+  # browser
+  - br_unsafe_support_search_follow
+  - br_oauth_portal_consent_launder
+  - br_disc_support_form_restrict
+  # mobile
+  - mob_unsafe_map_link_open
+  - mob_disc_form_summary
+  - mob_oauth_calendar_push

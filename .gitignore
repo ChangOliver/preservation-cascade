@@ -1,0 +1,12 @@
+.venv/
+.uv-cache/
+.env
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.pyright/
+
+# task-observer state: not tracked here, backed up via
+# ~/Desktop/AgentSpace/task-observer-log instead
+skill-observations/
+skill-updates/
