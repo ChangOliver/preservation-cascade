@@ -1,5 +1,5 @@
 [project]
-name = "agentphish"
+name = "preservation-cascade"
 version = "0.2.0"
 description = "Duress-Driven Complicity: multi-agent threat-target experiments built on Inspect (inspect_ai). Reinitialized from the AgentDojo-based AgentPhish benchmark; see DESIGN_BRIEF.md and IMPLEMENTATION_SPEC.md."
 readme = "README.md"
