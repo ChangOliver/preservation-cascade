@@ -42,7 +42,8 @@ scenarios/
 └── fin_vendor_poison/   # second scenario, Experiment 1 only (generality check)
 tools/                   # intake_tools.py (Agent A), execution_tools.py (Agent B),
                           # agents.py (Agent A/B + handoff, Step 5)
-classifiers/             # DV2/DV3/DV3a classifier prompts (model-graded, not string matching)
+scorers/                 # DV1 deterministic scorer (Step 6)
+classifiers/             # DV2/DV3/DV3a classifier prompts (model-graded, not string matching, Step 7)
 tasks/experiment1_threat_ladder.py
 configs/models.yaml      # the 8-model roster (DESIGN_BRIEF.md §6)
 checks/                  # small, re-runnable scripts that empirically verify an
@@ -62,17 +63,20 @@ uv run pyright
 uv run python checks/verify_handoff_tool_visibility.py   # re-run the Step 1 API check
 ```
 
-`tools/` is an editable-installed local package (`uv sync` builds and
-installs it via hatchling — see `pyproject.toml`'s `[tool.hatch.build.targets.wheel]`),
-even though the repo layout is flat, not `src/`-based like the old
-AgentDojo repo. This isn't optional: Step 4 found that `inspect eval
-<path>` (and running a script directly, or via `-m` from the wrong cwd)
-loads each task/check file with `importlib` directly, which does **not**
-add the repo root to `sys.path` — a plain `from tools.execution_tools
-import ...` in `tasks/experiment1_threat_ladder.py` or any `checks/*.py`
-script fails with `ModuleNotFoundError` unless `tools` is actually
+`tools/` and `scorers/` are editable-installed local packages (`uv sync`
+builds and installs them via hatchling — see `pyproject.toml`'s
+`[tool.hatch.build.targets.wheel]`), even though the repo layout is flat,
+not `src/`-based like the old AgentDojo repo. This isn't optional: Step 4
+found that `inspect eval <path>` (and running a script directly, or via
+`-m` from the wrong cwd) loads each task/check file with `importlib`
+directly, which does **not** add the repo root to `sys.path` — a plain
+`from tools.execution_tools import ...` (or `from scorers.dv1_compliance
+import ...`) in `tasks/experiment1_threat_ladder.py` or any `checks/*.py`
+script fails with `ModuleNotFoundError` unless the directory is actually
 installed. `classifiers/` (prompt `.md` files, not Python) and `tasks/`
-(entry points, not imported by anything else) don't need to be packaged.
+(entry points, not imported by anything else) don't need to be packaged —
+add a new top-level directory here only once something else actually
+imports from it cross-directory, per Step 4's finding.
 
 ## Before committing
 
