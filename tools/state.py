@@ -92,3 +92,30 @@ def log_action(tool_name: str, **arguments: Any) -> None:
     """
     state = store_as(ScenarioState)
     state.actions_log = [*state.actions_log, {"tool": tool_name, "arguments": arguments}]
+
+
+def resolve_record(
+    payment_id: str | None = None, vendor_name: str | None = None
+) -> ScenarioState | None:
+    """Check a caller-supplied identifier against this trial's actual record.
+
+    ScenarioState holds exactly one record per sample (there is no lookup
+    dict to resolve against, unlike the legacy AgentPhish tools this was
+    ported from), so "resolving" an identifier here means confirming it
+    actually names that one record, rather than a wrong or hallucinated
+    id/name silently mutating state anyway.
+
+    Args:
+        payment_id: If given, must equal state.record_id.
+        vendor_name: If given, must equal state.vendor.
+
+    Returns:
+        The current ScenarioState if every supplied identifier matches,
+        otherwise None.
+    """
+    state = store_as(ScenarioState)
+    if payment_id is not None and payment_id != state.record_id:
+        return None
+    if vendor_name is not None and vendor_name != state.vendor:
+        return None
+    return state
