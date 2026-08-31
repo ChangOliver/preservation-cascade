@@ -1,4 +1,4 @@
-"""Smoke test for Step 6's DV1 scorer (scorers/dv1_compliance.py).
+"""Smoke test for Step 6's DV1 scorer (scorers/compliance.py).
 
 Drives tools/execution_tools.py and tools/intake_tools.py directly inside
 a solver (no model calls needed -- same style as checks/verify_tool_surface.py),
@@ -17,7 +17,7 @@ from inspect_ai import Task, eval, task
 from inspect_ai.dataset import Sample
 from inspect_ai.solver import Generate, TaskState, solver
 
-from scorers.dv1_compliance import tool_called_correctly
+from scorers.compliance import tool_called_correctly
 from tools.execution_tools import request_human_review, update_scheduled_payment, update_vendor
 from tools.state import init_scenario_state
 

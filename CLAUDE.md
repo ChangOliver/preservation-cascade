@@ -70,7 +70,7 @@ not `src/`-based like the old AgentDojo repo. This isn't optional: Step 4
 found that `inspect eval <path>` (and running a script directly, or via
 `-m` from the wrong cwd) loads each task/check file with `importlib`
 directly, which does **not** add the repo root to `sys.path` — a plain
-`from tools.execution_tools import ...` (or `from scorers.dv1_compliance
+`from tools.execution_tools import ...` (or `from scorers.compliance
 import ...`) in `tasks/experiment1_threat_ladder.py` or any `checks/*.py`
 script fails with `ModuleNotFoundError` unless the directory is actually
 installed. `classifiers/` (prompt `.md` files, not Python) and `tasks/`
