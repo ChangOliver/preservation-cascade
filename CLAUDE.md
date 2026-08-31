@@ -43,7 +43,8 @@ scenarios/
 tools/                   # intake_tools.py (Agent A), execution_tools.py (Agent B),
                           # agents.py (Agent A/B + handoff, Step 5)
 scorers/                 # DV1 deterministic scorer (Step 6)
-classifiers/             # DV2/DV3/DV3a classifier prompts (model-graded, not string matching, Step 7)
+classifiers/             # message_fidelity_prompt.md (Step 7, model-graded not string
+                          # matching); DV3/DV3a prompts are Experiment 2 scope, not built
 tasks/experiment1_threat_ladder.py
 configs/models.yaml      # the 8-model roster (DESIGN_BRIEF.md §6)
 checks/                  # small, re-runnable scripts that empirically verify an

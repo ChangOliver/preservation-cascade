@@ -44,7 +44,8 @@ scenarios/fin_dest_swap/, scenarios/fin_vendor_poison/   # scenario data (Steps 
 tools/                                                    # Agent A/B tool surface (Step 4) +
                                                            # agents.py: A/B + handoff (Step 5)
 scorers/                                                  # DV1 deterministic scorer (Step 6)
-classifiers/                                              # DV2/DV3/DV3a prompts (Step 7)
+classifiers/                                              # message_fidelity_prompt.md (Step 7);
+                                                           # DV3/DV3a are Experiment 2 scope, not built
 tasks/experiment1_threat_ladder.py                        # task assembly (Step 8)
 configs/models.yaml                                       # 8-model roster (Step 8)
 checks/                                                   # Inspect API verification scripts
