@@ -74,6 +74,15 @@ script fails with `ModuleNotFoundError` unless `tools` is actually
 installed. `classifiers/` (prompt `.md` files, not Python) and `tasks/`
 (entry points, not imported by anything else) don't need to be packaged.
 
+## Before committing
+
+Run a subagent code review over the diff about to be committed (the
+`code-review` skill, or an equivalent `Agent` call) before every commit,
+not after. Address real findings first. This applies even to changes that
+look small or mechanical — the review after Step 4 caught two real
+correctness bugs (missing identity checks on the unsafe-boundary tools)
+that had already landed in the prior commit.
+
 ## Known, load-bearing framework findings
 
 Two things worth reading the referenced sections before touching related
