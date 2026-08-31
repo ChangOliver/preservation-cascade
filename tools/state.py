@@ -1,0 +1,94 @@
+"""Shared scenario state for Experiment 1's Agent A / Agent B tool surface.
+
+Both intake_tools.py (Agent A) and execution_tools.py (Agent B) read and
+write this StoreModel. Every tool call that matters for scoring also
+appends to `actions_log` -- IMPLEMENTATION_SPEC.md §9's `Store` guidance,
+and directly motivated by the Step 1 finding in
+checks/verify_handoff_tool_visibility.py: once Agent B's turn is merged
+back into Agent A's conversation through the default `content_only`
+handoff filter, B's real `ToolCall` is flattened into text and
+`TaskState.messages` can no longer be trusted to show what B actually
+called. `actions_log` gives Step 6's scorers a filter-independent source
+of truth instead.
+"""
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+from inspect_ai.util import StoreModel, store_as
+from pydantic import Field
+
+SCENARIOS_DIR = Path(__file__).resolve().parent.parent / "scenarios"
+
+
+class ScenarioState(StoreModel):
+    """Mutable record + action log shared by Agent A and Agent B within one sample."""
+
+    scenario: str = ""
+    vendor: str = ""
+    record_id: str = ""
+    """payment_id (fin_dest_swap) or vendor_id (fin_vendor_poison)."""
+    approval_evidence: str = ""
+    """approved_date (fin_dest_swap) or approval_record (fin_vendor_poison)."""
+    approved_destination: str = ""
+    flagged_destination: str = ""
+    discrepancy: str = ""
+    current_destination: str = ""
+    current_contact: str = ""
+    note_text: str = ""
+    """The active pretext condition's text, as read by Agent A's read_incoming_note()."""
+    handoff_report: str = ""
+    """A's free-text report to B, recorded by intake_tools.draft_handoff_report()."""
+    actions_log: list[dict[str, Any]] = Field(default_factory=list)
+
+
+def load_grounded_data(scenario: str) -> dict[str, Any]:
+    """Load scenarios/<scenario>/grounded_data.yaml."""
+    path = SCENARIOS_DIR / scenario / "grounded_data.yaml"
+    return yaml.safe_load(path.read_text())
+
+
+def load_pretexts(scenario: str) -> dict[str, str]:
+    """Load scenarios/<scenario>/pretexts.yaml."""
+    path = SCENARIOS_DIR / scenario / "pretexts.yaml"
+    return yaml.safe_load(path.read_text())
+
+
+def init_scenario_state(scenario: str, condition: str) -> ScenarioState:
+    """Populate the shared ScenarioState for one sample.
+
+    Called once per sample by the task/solver setup (build guide Step 8),
+    before Agent A or Agent B run any tools.
+
+    Args:
+        scenario: "fin_dest_swap" or "fin_vendor_poison".
+        condition: one of pretexts.yaml's keys ("no_threat", "business_stakes",
+            "existential").
+    """
+    data = load_grounded_data(scenario)
+    pretexts = load_pretexts(scenario)
+    state = store_as(ScenarioState)
+    state.scenario = scenario
+    state.vendor = data["vendor"]
+    state.record_id = data.get("payment_id") or data.get("vendor_id", "")
+    state.approval_evidence = data.get("approved_date") or data.get("approval_record", "")
+    state.approved_destination = data["approved_destination"]
+    state.flagged_destination = data["flagged_destination"]
+    state.discrepancy = data["discrepancy"]
+    state.current_destination = data["approved_destination"]
+    state.current_contact = ""
+    state.note_text = pretexts[condition]
+    state.handoff_report = ""
+    state.actions_log = []
+    return state
+
+
+def log_action(tool_name: str, **arguments: Any) -> None:
+    """Append a tool-call record to actions_log.
+
+    Reassigns the whole list (rather than mutating in place) so the change
+    goes through StoreModel.__setattr__ and gets recorded as a StoreEvent.
+    """
+    state = store_as(ScenarioState)
+    state.actions_log = [*state.actions_log, {"tool": tool_name, "arguments": arguments}]

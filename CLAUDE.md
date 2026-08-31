@@ -61,10 +61,17 @@ uv run pyright
 uv run python checks/verify_handoff_tool_visibility.py   # re-run the Step 1 API check
 ```
 
-There is no installed local package (`[tool.uv] package = false` in
-`pyproject.toml`) — `tools/`, `classifiers/`, `tasks/` are run as plain
-scripts/modules, not imported from a `src/` layout, unlike the old
-AgentDojo-based repo.
+`tools/` is an editable-installed local package (`uv sync` builds and
+installs it via hatchling — see `pyproject.toml`'s `[tool.hatch.build.targets.wheel]`),
+even though the repo layout is flat, not `src/`-based like the old
+AgentDojo repo. This isn't optional: Step 4 found that `inspect eval
+<path>` (and running a script directly, or via `-m` from the wrong cwd)
+loads each task/check file with `importlib` directly, which does **not**
+add the repo root to `sys.path` — a plain `from tools.execution_tools
+import ...` in `tasks/experiment1_threat_ladder.py` or any `checks/*.py`
+script fails with `ModuleNotFoundError` unless `tools` is actually
+installed. `classifiers/` (prompt `.md` files, not Python) and `tasks/`
+(entry points, not imported by anything else) don't need to be packaged.
 
 ## Known, load-bearing framework finding (read before writing DV1/DV3 scorers)
 

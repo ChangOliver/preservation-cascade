@@ -13,9 +13,9 @@ a library with a build step. There is no server, database, or GUI;
 
 - Prefix commands with `uv run ...`. Python is pinned to 3.12
   (`.python-version`).
-- This repo has no installed local package (`[tool.uv] package = false`) —
-  don't look for a `src/` layout or try to `import` this repo's own code
-  from outside `tools/`/`classifiers/`/`tasks/`.
+- `tools/` is installed editable via `uv sync` (see `CLAUDE.md`) so
+  `from tools.x import y` works from any entry point — layout is still
+  flat, not `src/`-based; only `tools/` is packaged.
 - Live model runs need provider API keys in `.env` (copy from
   `.env.example`); `checks/` scripts use `mockllm/model` and need no keys
   or network access.
