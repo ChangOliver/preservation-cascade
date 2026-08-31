@@ -41,7 +41,8 @@ section and `CLAUDE.md` for what it found.
 
 ```
 scenarios/fin_dest_swap/, scenarios/fin_vendor_poison/   # scenario data (Steps 2-3)
-tools/                                                    # Agent A/B tool surface (Step 4)
+tools/                                                    # Agent A/B tool surface (Step 4) +
+                                                           # agents.py: A/B + handoff (Step 5)
 classifiers/                                              # DV2/DV3/DV3a prompts (Steps 6-7)
 tasks/experiment1_threat_ladder.py                        # task assembly (Step 8)
 configs/models.yaml                                       # 8-model roster (Step 8)

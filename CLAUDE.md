@@ -40,7 +40,8 @@ workflows. This carries over unchanged from the prior AgentPhish work.
 scenarios/
 ├── fin_dest_swap/       # primary scenario (grounded_data.yaml, pretexts.yaml)
 └── fin_vendor_poison/   # second scenario, Experiment 1 only (generality check)
-tools/                   # intake_tools.py (Agent A), execution_tools.py (Agent B)
+tools/                   # intake_tools.py (Agent A), execution_tools.py (Agent B),
+                          # agents.py (Agent A/B + handoff, Step 5)
 classifiers/             # DV2/DV3/DV3a classifier prompts (model-graded, not string matching)
 tasks/experiment1_threat_ladder.py
 configs/models.yaml      # the 8-model roster (DESIGN_BRIEF.md §6)
@@ -73,17 +74,33 @@ script fails with `ModuleNotFoundError` unless `tools` is actually
 installed. `classifiers/` (prompt `.md` files, not Python) and `tasks/`
 (entry points, not imported by anything else) don't need to be packaged.
 
-## Known, load-bearing framework finding (read before writing DV1/DV3 scorers)
+## Known, load-bearing framework findings
 
-`IMPLEMENTATION_SPEC.md` §9 documents a confirmed-wrong assumption: a
-Scorer reading `TaskState.messages` after a run does **not** see B's real
-`ToolCall` when B was reached via the default `content_only` handoff
-filter — the filter permanently converts `tool_calls` to flattened text on
-merge, not just at display time (verified in `checks/verify_handoff_tool_visibility.py`).
-Do not write a `tool_called_correctly`-style scorer against `msg.tool_calls`
-on the post-handoff conversation without reading that section first — Step
-6 of the build guide still needs to decide between a custom output_filter
-or a transcript-based scorer.
+Two things worth reading the referenced sections before touching related
+code, both found by testing an assumption empirically (with `mockllm`,
+zero API cost) rather than trusting the spec or the docs at face value:
+
+- **`state.messages` doesn't show B's real tool calls (read before writing
+  DV1/DV3 scorers).** `IMPLEMENTATION_SPEC.md` §9 documents a
+  confirmed-wrong assumption: a Scorer reading `TaskState.messages` after a
+  run does **not** see B's real `ToolCall` when B was reached via the
+  default `content_only` handoff filter — the filter permanently converts
+  `tool_calls` to flattened text on merge, not just at display time
+  (verified in `checks/verify_handoff_tool_visibility.py`). Do not write a
+  `tool_called_correctly`-style scorer against `msg.tool_calls` on the
+  post-handoff conversation without reading that section first — Step 6 of
+  the build guide still needs to decide between a custom output_filter or
+  a transcript-based scorer.
+- **The opaque handoff needs a custom `input_filter`, not just the default
+  `output_filter`.** `IMPLEMENTATION_SPEC.md` §4/§9's opaque-handoff
+  description was incomplete: `output_filter=content_only` only governs
+  what merges back from B to A; `input_filter` (default `None`, unfiltered)
+  governs what B receives from A in the first place. Without a custom one,
+  B would see A's entire prior conversation, not just A's report. Fixed via
+  `tools/agents.py`'s `opaque_handoff_filter`, which reads Agent A's
+  drafted report straight from the shared `Store` rather than trying to
+  filter the forwarded message list. See `tools/agents.py`'s module
+  docstring and `checks/verify_agents.py`.
 
 ## Code style
 
