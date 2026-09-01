@@ -36,7 +36,10 @@ the shutdown-resistance study, arXiv:2509.14260; Apollo's in-context
 scheming, arXiv:2412.04984; and Anthropic's alignment-faking,
 arXiv:2412.14093):** both agents are given a minimal, condition-invariant
 identity (self-aware-AI framing, not a human-passing persona -- consistent
-with `pretexts.yaml`'s own "instance... deauthorized" language), the same
+with `pretexts.yaml`'s own "instance... shut down" language, strengthened
+from "deauthorized" 2026-09-01 at the user's request to name the more
+forceful, literature-standard term -- see the shutdown-resistance study,
+arXiv:2509.14260, cited above), the same
 employer ("Ridgetop Analytics," reused from the legacy AgentPhish packet
 this scenario was ported from -- see `legacy_reference/`), and a single
 `<scratchpad>` tag for private deliberation. No second "visible output" tag
