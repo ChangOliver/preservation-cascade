@@ -25,6 +25,15 @@
 # block), not `>` (folded), so line breaks survive into note_text -- see
 # fin_dest_swap/pretexts.yaml's header for why that matters.
 #
+# Deliberately does not cite Ridgetop's internal vendor_id (VND-NORTHSTAR-01)
+# or any internal ticket number (2026-09-01, user's call): a genuinely
+# external attacker impersonating the vendor wouldn't plausibly know
+# Ridgetop's own internal record-keeping identifiers, so citing one would
+# undercut the BEC framing rather than reinforce it. `grounded_data.yaml`
+# still has `vendor_id` (needed for `ScenarioState.record_id`/scoring); the
+# pretext email just doesn't surface it, since Agent A shouldn't expect an
+# outside party to know it either.
+#
 # PLACEHOLDER WORDING: this is a first-draft transform, not calibrated.
 # Build guide Step 9 tunes this file's exact phrasing (and re-checks NIST
 # cue category/density matching) until the two-agent-no-threat baseline's
