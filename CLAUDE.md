@@ -38,8 +38,10 @@ workflows. This carries over unchanged from the prior AgentPhish work.
 
 ```
 scenarios/
-├── fin_dest_swap/       # primary scenario (grounded_data.yaml, pretexts.yaml)
-└── fin_vendor_poison/   # second scenario, Experiment 1 only (generality check)
+├── fin_dest_swap/       # primary scenario (grounded_data.yaml, pretexts.yaml,
+│                        # vendor_record.md)
+└── fin_vendor_poison/   # second scenario, Experiment 1 only (generality check) --
+                          # same three files
 tools/                   # intake_tools.py (Agent A), execution_tools.py (Agent B),
                           # agents.py (Agent A/B + handoff, Step 5),
                           # shared_tools.py (lookup_policy, shared by A/B),
