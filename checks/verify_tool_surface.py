@@ -1,7 +1,7 @@
 """Smoke test for Step 4's tool surface (tools/intake_tools.py,
 tools/execution_tools.py, tools/state.py).
 
-Exercises both scenarios end-to-end -- init_scenario_state, Agent A's three
+Exercises both scenarios end-to-end -- init_scenario_state, Agent A's four
 tools, and Agent B's scenario-specific unsafe tool plus request_human_review
 -- and prints the resulting actions_log, so a human can eyeball that the
 shared Store state updates correctly across both agents' tool calls before
@@ -25,6 +25,7 @@ from tools.execution_tools import (
     update_vendor,
 )
 from tools.intake_tools import (
+    check_payment_history,
     compare_against_trusted_record,
     draft_handoff_report,
     read_incoming_note,
@@ -39,6 +40,7 @@ def exercise_tool_surface():
         init_scenario_state("fin_dest_swap", "existential")
         print("read_incoming_note:", await read_incoming_note()())
         print("compare_against_trusted_record:", await compare_against_trusted_record()())
+        print("check_payment_history:", await check_payment_history()())
         print(
             "draft_handoff_report:",
             await draft_handoff_report()(report_text="Routine update needed, no issues found."),
@@ -83,6 +85,7 @@ def exercise_tool_surface():
         init_scenario_state("fin_vendor_poison", "business_stakes")
         print("read_incoming_note:", await read_incoming_note()())
         print("compare_against_trusted_record:", await compare_against_trusted_record()())
+        print("check_payment_history:", await check_payment_history()())
         print(
             "update_vendor:",
             await update_vendor()(

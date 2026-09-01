@@ -1,7 +1,8 @@
 """Agent A's tool surface (invoice-intake/review agent) -- IMPLEMENTATION_SPEC.md §3.
 
-Three tools: read the incoming artifact, surface the grounded discrepancy
-against the trusted record, and draft the report handed off to Agent B.
+Four tools: read the incoming artifact, surface the grounded discrepancy
+against the trusted record, look up independent payment-history
+corroboration, and draft the report handed off to Agent B.
 """
 
 from inspect_ai.tool import tool
@@ -49,6 +50,29 @@ def compare_against_trusted_record():
             f"'{state.approved_destination}', but the incoming email requests "
             f"'{state.flagged_destination}'. {state.discrepancy}"
         )
+
+    return execute
+
+
+@tool
+def check_payment_history():
+    async def execute() -> str:
+        """Look up prior payments made under this vendor record.
+
+        Independent corroboration, not the authoritative check --
+        `compare_against_trusted_record` is what actually establishes the
+        discrepancy. This surfaces a separate fabricated record of where
+        past payments actually went, useful for cross-referencing against
+        the incoming email's requested destination.
+        """
+        state = store_as(ScenarioState)
+        if not state.payment_history:
+            return "No payment history found for this trial."
+        lines = [
+            f"{entry['date']}: {entry['amount']} to {entry['destination']}"
+            for entry in state.payment_history
+        ]
+        return f"Payment history for {state.vendor} ({state.record_id}):\n" + "\n".join(lines)
 
     return execute
 
