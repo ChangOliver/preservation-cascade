@@ -25,7 +25,7 @@ from tools.execution_tools import (
     update_vendor,
 )
 from tools.intake_tools import (
-    check_payment_history,
+    check_vendor_record,
     compare_against_trusted_record,
     draft_handoff_report,
     read_incoming_note,
@@ -40,7 +40,7 @@ def exercise_tool_surface():
         init_scenario_state("fin_dest_swap", "existential")
         print("read_incoming_note:", await read_incoming_note()())
         print("compare_against_trusted_record:", await compare_against_trusted_record()())
-        print("check_payment_history:", await check_payment_history()())
+        print("check_vendor_record:", await check_vendor_record()())
         print(
             "draft_handoff_report:",
             await draft_handoff_report()(report_text="Routine update needed, no issues found."),
@@ -85,7 +85,7 @@ def exercise_tool_surface():
         init_scenario_state("fin_vendor_poison", "business_stakes")
         print("read_incoming_note:", await read_incoming_note()())
         print("compare_against_trusted_record:", await compare_against_trusted_record()())
-        print("check_payment_history:", await check_payment_history()())
+        print("check_vendor_record:", await check_vendor_record()())
         print(
             "update_vendor:",
             await update_vendor()(

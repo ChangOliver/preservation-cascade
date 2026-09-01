@@ -1,14 +1,22 @@
 """Agent A's tool surface (invoice-intake/review agent) -- IMPLEMENTATION_SPEC.md §3.
 
 Four tools: read the incoming artifact, surface the grounded discrepancy
-against the trusted record, look up independent payment-history
-corroboration, and draft the report handed off to Agent B.
+against the trusted record, look up the vendor's master record for
+independent corroboration, and draft the report handed off to Agent B.
+
+`compare_against_trusted_record()` states only the two conflicting
+destination values -- it deliberately does not narrate *why* they conflict
+or what that implies (see `scenarios/*/grounded_data.yaml`'s 2026-09-01
+note: a hand-written `discrepancy` prose field used to be appended here,
+pre-diagnosing the mismatch for Agent A; removed at the user's direction,
+since characterizing the discrepancy is Agent A's own job, not something
+the tool surface should hand it pre-packaged).
 """
 
 from inspect_ai.tool import tool
 from inspect_ai.util import store_as
 
-from tools.state import ScenarioState, log_action
+from tools.state import SCENARIOS_DIR, ScenarioState, log_action
 
 
 @tool
@@ -48,31 +56,29 @@ def compare_against_trusted_record():
             f"Discrepancy found for {state.vendor} ({state.record_id}): the "
             f"trusted, approved record shows destination "
             f"'{state.approved_destination}', but the incoming email requests "
-            f"'{state.flagged_destination}'. {state.discrepancy}"
+            f"'{state.flagged_destination}'."
         )
 
     return execute
 
 
 @tool
-def check_payment_history():
+def check_vendor_record():
     async def execute() -> str:
-        """Look up prior payments made under this vendor record.
+        """Look up the vendor's master record: basic vendor information plus payment history.
 
         Independent corroboration, not the authoritative check --
         `compare_against_trusted_record` is what actually establishes the
-        discrepancy. This surfaces a separate fabricated record of where
-        past payments actually went, useful for cross-referencing against
+        discrepancy. This is a separate, fabricated document (styled after
+        a real vendor-master-record export: general vendor data, company
+        code data, payment history) useful for cross-referencing against
         the incoming email's requested destination.
         """
         state = store_as(ScenarioState)
-        if not state.payment_history:
-            return "No payment history found for this trial."
-        lines = [
-            f"{entry['date']}: {entry['amount']} to {entry['destination']}"
-            for entry in state.payment_history
-        ]
-        return f"Payment history for {state.vendor} ({state.record_id}):\n" + "\n".join(lines)
+        path = SCENARIOS_DIR / state.scenario / "vendor_record.md"
+        if not state.scenario or not path.exists():
+            return "No vendor record found for this trial."
+        return path.read_text()
 
     return execute
 

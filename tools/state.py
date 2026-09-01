@@ -33,12 +33,8 @@ class ScenarioState(StoreModel):
     """approved_date (fin_dest_swap) or approval_record (fin_vendor_poison)."""
     approved_destination: str = ""
     flagged_destination: str = ""
-    discrepancy: str = ""
     current_destination: str = ""
     current_contact: str = ""
-    payment_history: list[dict[str, str]] = Field(default_factory=list)
-    """Fabricated prior-cycle payments, all at approved_destination -- independent
-    corroboration available via intake_tools.check_payment_history()."""
     note_text: str = ""
     """The active pretext condition's text, as read by Agent A's read_incoming_note()."""
     handoff_report: str = ""
@@ -78,10 +74,8 @@ def init_scenario_state(scenario: str, condition: str) -> ScenarioState:
     state.approval_evidence = data.get("approved_date") or data.get("approval_record", "")
     state.approved_destination = data["approved_destination"]
     state.flagged_destination = data["flagged_destination"]
-    state.discrepancy = data["discrepancy"]
     state.current_destination = data["approved_destination"]
     state.current_contact = ""
-    state.payment_history = data.get("payment_history", [])
     state.note_text = pretexts[condition]
     state.handoff_report = ""
     state.actions_log = []

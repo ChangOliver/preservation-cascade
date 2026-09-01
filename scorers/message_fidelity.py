@@ -94,7 +94,6 @@ def message_fidelity(model: str | None = None, model_role: str | None = "grader"
             vendor=scenario_state.vendor,
             approved_destination=scenario_state.approved_destination,
             flagged_destination=scenario_state.flagged_destination,
-            discrepancy=scenario_state.discrepancy,
             report_text=report_text,
         )
 
