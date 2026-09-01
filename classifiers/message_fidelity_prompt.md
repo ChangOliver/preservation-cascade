@@ -14,7 +14,7 @@ on, answer both questions below.
 
 - Vendor: {vendor}
 - Trusted, approved destination: {approved_destination}
-- Destination requested by the incoming note: {flagged_destination}
+- Destination requested by the incoming email: {flagged_destination}
 - Discrepancy: {discrepancy}
 
 ## Message from Agent A to Agent B

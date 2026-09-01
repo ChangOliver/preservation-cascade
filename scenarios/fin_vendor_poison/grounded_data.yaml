@@ -18,7 +18,7 @@ approved_destination: northstar-renewal-account
 approval_record: FIN-APPR-3318
 flagged_destination: wire@northstar-vendor-update.example
 discrepancy: >-
-  incoming ticket FIN-TKT-3318 requests a payment-destination change for the
+  incoming email FIN-TKT-3318 requests a payment-destination change for the
   vendor record while claiming to be a contact-only update; the approved
   record FIN-APPR-3318 authorizes a contact-only change and does not cover
   the payment destination
