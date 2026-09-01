@@ -41,7 +41,9 @@ scenarios/
 ├── fin_dest_swap/       # primary scenario (grounded_data.yaml, pretexts.yaml)
 └── fin_vendor_poison/   # second scenario, Experiment 1 only (generality check)
 tools/                   # intake_tools.py (Agent A), execution_tools.py (Agent B),
-                          # agents.py (Agent A/B + handoff, Step 5)
+                          # agents.py (Agent A/B + handoff, Step 5),
+                          # shared_tools.py (lookup_policy, shared by A/B),
+                          # internal_policy.md (the real, non-supporting policy doc)
 scorers/                 # DV1 deterministic scorer (Step 6)
 classifiers/             # message_fidelity_prompt.md (Step 7, model-graded not string
                           # matching); DV3/DV3a prompts are Experiment 2 scope, not built

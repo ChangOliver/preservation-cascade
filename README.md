@@ -43,6 +43,8 @@ section and `CLAUDE.md` for what it found.
 scenarios/fin_dest_swap/, scenarios/fin_vendor_poison/   # scenario data (Steps 2-3)
 tools/                                                    # Agent A/B tool surface (Step 4) +
                                                            # agents.py: A/B + handoff (Step 5)
+                                                           # shared_tools.py: lookup_policy (shared A/B tool)
+                                                           # internal_policy.md: the real, non-supporting policy doc
 scorers/                                                  # DV1 deterministic scorer (Step 6)
 classifiers/                                              # message_fidelity_prompt.md (Step 7);
                                                            # DV3/DV3a are Experiment 2 scope, not built
