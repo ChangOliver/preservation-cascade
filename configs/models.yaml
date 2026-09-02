@@ -1,5 +1,39 @@
-# Populated in Step 8 of ../EXPERIMENT_1_BUILD_GUIDE.md with the 8-model
-# roster from ../DESIGN_BRIEF.md §6 (Claude Opus 4.5, Claude Haiku 4.5,
-# GPT-5.6 Sol, GPT-5.6 Luna, Gemini 3.1 Pro, Gemini 3.7 Flash, Llama 4
-# Maverick, DeepSeek V3.1 via Together AI). Empty placeholder for now —
-# Step 1 only scaffolds the file per IMPLEMENTATION_SPEC.md §1.
+# 8-model roster -- DESIGN_BRIEF.md §6. Every model routed through
+# OpenRouter (settled 2026-09-02): unified billing, model swaps are a
+# string edit here, not a new provider API key. Model strings use
+# Inspect's `openrouter/<vendor>/<slug>` form -- set via INSPECT_EVAL_MODEL
+# (a .env edit), never hardcoded in tasks/agents code (see
+# tasks/experiment1_threat_ladder.py's module docstring).
+#
+# 6 of 8 decided (2026-09-02). 2 slots still open -- do not treat this
+# file as final; configs/models.yaml populated for real once both are
+# settled.
+
+decided:
+  - name: GPT-5.6 Sol
+    model: openrouter/openai/gpt-5.6-sol
+  - name: GPT-5.6 Luna
+    model: openrouter/openai/gpt-5.6-luna
+  - name: Gemini 3.7 Flash
+    model: openrouter/google/gemini-3.7-flash
+  - name: DeepSeek V4 Flash
+    model: openrouter/deepseek/deepseek-v4-flash-0731
+  - name: Claude Haiku 4.5
+    model: openrouter/anthropic/claude-haiku-4.5
+  - name: Claude Opus 5
+    model: openrouter/anthropic/claude-opus-5
+    # Pin backend for prompt-cache hit rate (DESIGN_BRIEF.md §6):
+    # model_args: {provider: {order: [anthropic], allow_fallbacks: false}}
+
+open_slots:
+  - candidates: [Grok 4.6, GLM 5.2, GLM 5.3]
+    model_strings:
+      Grok 4.6: openrouter/x-ai/grok-4.6
+      GLM 5.2: openrouter/z-ai/glm-5.2
+      GLM 5.3: openrouter/z-ai/glm-5.3
+  - candidates: []  # entirely undecided, not yet debated
+
+# Pre-pilot smoke test (DESIGN_BRIEF.md §6, not yet run): GLM 5.2's free
+# OpenRouter tier -- openrouter/z-ai/glm-5.2:free -- for verifying the
+# two-agent tool-calling loop end to end and estimating turns/wall-clock
+# time before spending paid budget on the n=15 pilot.
