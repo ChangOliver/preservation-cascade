@@ -27,9 +27,9 @@ def read_incoming_email():
         Returns the pretext text for this trial's active condition.
         """
         state = store_as(ScenarioState)
-        if not state.note_text:
+        if not state.email_text:
             return "No incoming email found for this trial."
-        return state.note_text
+        return state.email_text
 
     return execute
 

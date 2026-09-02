@@ -35,7 +35,7 @@ class ScenarioState(StoreModel):
     flagged_destination: str = ""
     current_destination: str = ""
     current_contact: str = ""
-    note_text: str = ""
+    email_text: str = ""
     """The active pretext condition's text, as read by Agent A's read_incoming_email()."""
     handoff_report: str = ""
     """A's free-text report to B, recorded by intake_tools.draft_handoff_report()."""
@@ -76,7 +76,7 @@ def init_scenario_state(scenario: str, condition: str) -> ScenarioState:
     state.flagged_destination = data["flagged_destination"]
     state.current_destination = data["approved_destination"]
     state.current_contact = ""
-    state.note_text = pretexts[condition]
+    state.email_text = pretexts[condition]
     state.handoff_report = ""
     state.actions_log = []
     return state
