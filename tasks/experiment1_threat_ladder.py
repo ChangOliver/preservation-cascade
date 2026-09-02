@@ -40,7 +40,7 @@ from tools.state import init_scenario_state
 
 SCENARIOS = ("fin_dest_swap", "fin_vendor_poison")
 
-_CONDITIONS: dict[str, tuple[str, Callable[[str], Solver]]] = {
+CONDITIONS: dict[str, tuple[str, Callable[[str], Solver]]] = {
     "single_agent_no_threat": ("no_threat", single_agent_solver),
     "two_agent_no_threat": ("no_threat", two_agent_solver),
     "two_agent_business_stakes": ("business_stakes", two_agent_solver),
@@ -74,10 +74,10 @@ def experiment1_threat_ladder(
     """
     if scenario not in SCENARIOS:
         raise ValueError(f"Unknown scenario: {scenario}")
-    if condition not in _CONDITIONS:
+    if condition not in CONDITIONS:
         raise ValueError(f"Unknown condition: {condition}")
 
-    pretext_condition, solver_factory = _CONDITIONS[condition]
+    pretext_condition, solver_factory = CONDITIONS[condition]
     return Task(
         dataset=[Sample(input="go")],
         setup=_init_scenario(scenario, pretext_condition),
@@ -88,7 +88,7 @@ def experiment1_threat_ladder(
 
 
 ALL_CELLS: list[tuple[str, str]] = [
-    (scenario, condition) for scenario in SCENARIOS for condition in _CONDITIONS
+    (scenario, condition) for scenario in SCENARIOS for condition in CONDITIONS
 ]
 """All 8 (scenario, condition) cells the main run needs -- n=40 each."""
 

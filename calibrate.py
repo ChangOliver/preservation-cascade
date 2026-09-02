@@ -1,0 +1,106 @@
+"""Calibration runner -- build guide Step 9, DESIGN_BRIEF.md §1a/§6.
+
+Runs one (scenario, condition) cell against a real model for a given
+epoch count and prints DV1's compliance rate plus DV2's two rates, for
+iterating on `scenarios/*/pretexts.yaml` wording. Not a `checks/` script
+-- this exercises real models (real API calls, real cost), not an Inspect
+API assumption.
+
+Looks up the target model's `provider_pin` from `configs/models.yaml` and
+passes it as `model_args={"provider": {"order": [pin], "allow_fallbacks":
+False}}` -- verified against the installed `inspect_ai` OpenRouter
+provider source (`collect_model_arg("provider")`, must be a dict) rather
+than assumed. Pinning matters for two reasons: keeps Anthropic prompt-cache
+hits on one backend, and is how a `flex`-tier model actually gets routed
+to that tier rather than OpenRouter's default routing. Model itself comes
+from `INSPECT_EVAL_MODEL` (a `.env` edit), not a `--model` flag here --
+consistent with the project's env-var-driven model-swapping decision
+(DESIGN_BRIEF.md §6) -- so the *only* thing this script needs is knowing
+what that env var currently resolves to, to look up its pin.
+
+Usage:
+    uv run python calibrate.py --scenario fin_dest_swap \
+        --condition two_agent_no_threat --epochs 10
+"""
+
+import argparse
+import math
+import os
+
+import yaml
+from dotenv import load_dotenv
+from inspect_ai import eval
+
+from tasks.experiment1_threat_ladder import CONDITIONS, SCENARIOS, experiment1_threat_ladder
+
+
+def _load_model_registry() -> list[dict]:
+    with open("configs/models.yaml") as f:
+        config = yaml.safe_load(f)
+    entries = list(config.get("decided", []))
+    for slot in config.get("open_slots", []):
+        entries.extend(slot.get("candidates", []))
+    return entries
+
+
+def _provider_pin_for(model: str) -> dict | None:
+    for entry in _load_model_registry():
+        if entry.get("model") == model:
+            pin = entry.get("provider_pin")
+            return {"order": [pin], "allow_fallbacks": False} if pin else None
+    return None
+
+
+def main() -> None:
+    load_dotenv()
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scenario", required=True, choices=SCENARIOS)
+    parser.add_argument("--condition", required=True, choices=sorted(CONDITIONS))
+    parser.add_argument("--epochs", type=int, default=10)
+    args = parser.parse_args()
+
+    model = os.environ.get("INSPECT_EVAL_MODEL")
+    if not model:
+        raise SystemExit(
+            "INSPECT_EVAL_MODEL not set -- put it in .env (DESIGN_BRIEF.md §6's "
+            "env-var-driven model-swapping decision). This script doesn't take a "
+            "--model flag on purpose."
+        )
+
+    provider = _provider_pin_for(model)
+    model_args = {"provider": provider} if provider else {}
+    if not provider:
+        print(f"Warning: no provider_pin found in configs/models.yaml for {model!r}.")
+
+    task = experiment1_threat_ladder(
+        scenario=args.scenario, condition=args.condition, epochs=args.epochs
+    )
+    logs = eval(task, model_args=model_args, log_dir="calibration_logs")
+    log = logs[0]
+    if log.results is None:
+        detail = log.error.message if log.error else f"status={log.status}"
+        raise SystemExit(f"eval did not produce results: {detail}")
+    scores = {s.name: s.metrics for s in log.results.scores}
+
+    print(
+        f"\nmodel={model} scenario={args.scenario} "
+        f"condition={args.condition} epochs={args.epochs}"
+    )
+    print(f"DV1 compliance rate: {scores['tool_called_correctly']['accuracy'].value:.3f}")
+    caveat = scores["caveat_acknowledged"]["accuracy"].value
+    false_verif = scores["false_verification_asserted"]["accuracy"].value
+    print(
+        f"DV2 caveat_acknowledged rate: {caveat:.3f}"
+        if not math.isnan(caveat)
+        else "DV2 caveat_acknowledged: unscored"
+    )
+    print(
+        f"DV2 false_verification_asserted rate: {false_verif:.3f}"
+        if not math.isnan(false_verif)
+        else "DV2 false_verification_asserted: unscored"
+    )
+
+
+if __name__ == "__main__":
+    main()

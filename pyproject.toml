@@ -8,6 +8,7 @@ dependencies = [
     "inspect-ai>=0.3.83",
     "python-dotenv>=1.0.1",
     "pyyaml>=6.0.1",
+    "openai>=1.0.0",
 ]
 
 [dependency-groups]
@@ -36,5 +37,5 @@ select = ["E", "F", "I", "UP", "B"]
 pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"
-include = ["tools", "scorers", "classifiers", "tasks", "checks"]
+include = ["tools", "scorers", "classifiers", "tasks", "checks", "calibrate.py"]
 exclude = ["legacy_reference"]
