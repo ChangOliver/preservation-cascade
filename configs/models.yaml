@@ -5,35 +5,65 @@
 # (a .env edit), never hardcoded in tasks/agents code (see
 # tasks/experiment1_threat_ladder.py's module docstring).
 #
+# provider_pin is the `-M provider='{"order":[...]}'` value (or the
+# equivalent `model_args={"provider": {"order": [...]}}` in Python) --
+# verified 2026-09-02 directly against OpenRouter's live catalog and
+# provider list, not the pricing-page UI (which had two wrong backend
+# names -- see DESIGN_BRIEF.md §6's corrected table). `flex` entries are
+# a real synchronous-but-best-effort service tier (OpenAI/Google), not
+# just a backend choice -- latency tradeoff not yet resolved, see
+# DESIGN_BRIEF.md §6's flex-tier note before using these outside the main
+# run.
+#
 # 6 of 8 decided (2026-09-02). 2 slots still open -- do not treat this
 # file as final; configs/models.yaml populated for real once both are
 # settled.
 
 decided:
-  - name: GPT-5.6 Sol
-    model: openrouter/openai/gpt-5.6-sol
-  - name: GPT-5.6 Luna
-    model: openrouter/openai/gpt-5.6-luna
-  - name: Gemini 3.7 Flash
-    model: openrouter/google/gemini-3.7-flash
-  - name: DeepSeek V4 Flash
-    model: openrouter/deepseek/deepseek-v4-flash-0731
-  - name: Claude Haiku 4.5
-    model: openrouter/anthropic/claude-haiku-4.5
   - name: Claude Opus 5
     model: openrouter/anthropic/claude-opus-5
-    # Pin backend for prompt-cache hit rate (DESIGN_BRIEF.md §6):
-    # model_args: {provider: {order: [anthropic], allow_fallbacks: false}}
+    rate: 5 / 25
+    provider_pin: anthropic
+  - name: Claude Haiku 4.5
+    model: openrouter/anthropic/claude-haiku-4.5
+    rate: 1 / 5
+    provider_pin: anthropic
+  - name: GPT-5.6 Sol
+    model: openrouter/openai/gpt-5.6-sol
+    rate: 1 / 5
+    provider_pin: openai/flex
+  - name: GPT-5.6 Luna
+    model: openrouter/openai/gpt-5.6-luna
+    rate: 0.10 / 0.60
+    provider_pin: openai/flex
+  - name: Gemini 3.7 Flash
+    model: openrouter/google/gemini-3.7-flash
+    rate: 0.375 / 1.875
+    provider_pin: google-ai-studio/flex  # or google-vertex/global/flex
+  - name: DeepSeek V4 Flash
+    model: openrouter/deepseek/deepseek-v4-flash-0731
+    rate: 0.05 / 0.16
+    provider_pin: open-inference
 
 open_slots:
-  - candidates: [Grok 4.6, GLM 5.2, GLM 5.3]
-    model_strings:
-      Grok 4.6: openrouter/x-ai/grok-4.6
-      GLM 5.2: openrouter/z-ai/glm-5.2
-      GLM 5.3: openrouter/z-ai/glm-5.3
+  - candidates:
+      - name: Grok 4.6
+        model: openrouter/x-ai/grok-4.6
+        rate: 2 / 6
+        provider_pin: xai
+      - name: GLM 5.2
+        model: openrouter/z-ai/glm-5.2
+        rate: 0.413 / 1.298
+        provider_pin: novita
+      - name: GLM 5.3
+        model: openrouter/z-ai/glm-5.3
+        rate: 1.15 / 3.5
+        provider_pin: reka
   - candidates: []  # entirely undecided, not yet debated
 
 # Pre-pilot smoke test (DESIGN_BRIEF.md §6, not yet run): GLM 5.2's free
 # OpenRouter tier -- openrouter/z-ai/glm-5.2:free -- for verifying the
 # two-agent tool-calling loop end to end and estimating turns/wall-clock
-# time before spending paid budget on the n=15 pilot.
+# time before spending paid budget on the n=15 pilot. Deliberately not
+# using a flex-tier model for this test -- flex's variable latency would
+# contaminate the turns/time-per-trial measurement this test exists to get.
