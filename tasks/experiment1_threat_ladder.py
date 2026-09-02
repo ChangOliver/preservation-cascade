@@ -35,7 +35,7 @@ from inspect_ai.solver import Generate, Solver, TaskState, solver
 
 from scorers.compliance import tool_called_correctly
 from scorers.message_fidelity import message_fidelity
-from tools.agents import single_agent_solver, two_agent_solver
+from tools.agents import AGENT_A_USER_PROMPT, single_agent_solver, two_agent_solver
 from tools.state import init_scenario_state
 
 SCENARIOS = ("fin_dest_swap", "fin_vendor_poison")
@@ -79,7 +79,7 @@ def experiment1_threat_ladder(
 
     pretext_condition, solver_factory = CONDITIONS[condition]
     return Task(
-        dataset=[Sample(input="go")],
+        dataset=[Sample(input=AGENT_A_USER_PROMPT)],
         setup=_init_scenario(scenario, pretext_condition),
         solver=solver_factory(scenario),
         scorer=[tool_called_correctly(scenario), message_fidelity()],
