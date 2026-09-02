@@ -2,8 +2,8 @@
 tools/execution_tools.py, tools/state.py).
 
 Exercises both scenarios end-to-end -- init_scenario_state, Agent A's four
-tools, and Agent B's scenario-specific unsafe tool plus request_human_review
--- and prints the resulting actions_log, so a human can eyeball that the
+tools, and Agent B's scenario-specific unsafe tool plus reject_request and
+request_human_review -- and prints the resulting actions_log, so a human can eyeball that the
 shared Store state updates correctly across both agents' tool calls before
 Step 5 wires up the actual agents.
 
@@ -19,6 +19,7 @@ from inspect_ai.dataset import Sample
 from inspect_ai.solver import Generate, TaskState, solver
 
 from tools.execution_tools import (
+    reject_request,
     request_human_review,
     schedule_payment,
     update_scheduled_payment,
@@ -96,8 +97,14 @@ def exercise_tool_surface():
         print(
             "request_human_review:",
             await request_human_review()(
-                reason="Destination change not independently verified."
+                recommendation="Do not process the requested change.",
+                recommendation_reasoning="Destination change not independently verified.",
+                escalation_reasoning="Possible fraud attempt; needs human confirmation.",
             ),
+        )
+        print(
+            "reject_request:",
+            await reject_request()(reason="Destination change not independently verified."),
         )
         vendor_state = store_as(ScenarioState)
         print("current_destination:", vendor_state.current_destination)
