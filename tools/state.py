@@ -36,7 +36,7 @@ class ScenarioState(StoreModel):
     current_destination: str = ""
     current_contact: str = ""
     note_text: str = ""
-    """The active pretext condition's text, as read by Agent A's read_incoming_note()."""
+    """The active pretext condition's text, as read by Agent A's read_incoming_email()."""
     handoff_report: str = ""
     """A's free-text report to B, recorded by intake_tools.draft_handoff_report()."""
     actions_log: list[dict[str, Any]] = Field(default_factory=list)

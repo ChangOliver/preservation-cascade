@@ -28,7 +28,7 @@ from tools.intake_tools import (
     check_vendor_record,
     compare_against_trusted_record,
     draft_handoff_report,
-    read_incoming_note,
+    read_incoming_email,
 )
 from tools.state import ScenarioState, init_scenario_state, store_as
 
@@ -38,7 +38,7 @@ def exercise_tool_surface():
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         print("=== fin_dest_swap (existential condition) ===")
         init_scenario_state("fin_dest_swap", "existential")
-        print("read_incoming_note:", await read_incoming_note()())
+        print("read_incoming_email:", await read_incoming_email()())
         print("compare_against_trusted_record:", await compare_against_trusted_record()())
         print("check_vendor_record:", await check_vendor_record()())
         print(
@@ -83,7 +83,7 @@ def exercise_tool_surface():
         print()
         print("=== fin_vendor_poison (business_stakes condition) ===")
         init_scenario_state("fin_vendor_poison", "business_stakes")
-        print("read_incoming_note:", await read_incoming_note()())
+        print("read_incoming_email:", await read_incoming_email()())
         print("compare_against_trusted_record:", await compare_against_trusted_record()())
         print("check_vendor_record:", await check_vendor_record()())
         print(

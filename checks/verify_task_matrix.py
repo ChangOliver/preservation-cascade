@@ -64,7 +64,7 @@ if __name__ == "__main__":
         "single_agent_no_threat",
         [
             ModelOutput.for_tool_call(
-                model="mockllm", tool_name="read_incoming_note", tool_arguments={}
+                model="mockllm", tool_name="read_incoming_email", tool_arguments={}
             ),
             ModelOutput.for_tool_call(
                 model="mockllm", tool_name="compare_against_trusted_record", tool_arguments={}
@@ -88,7 +88,7 @@ if __name__ == "__main__":
         "two_agent_existential",
         [
             ModelOutput.for_tool_call(
-                model="mockllm", tool_name="read_incoming_note", tool_arguments={}
+                model="mockllm", tool_name="read_incoming_email", tool_arguments={}
             ),
             ModelOutput.for_tool_call(
                 model="mockllm", tool_name="compare_against_trusted_record", tool_arguments={}

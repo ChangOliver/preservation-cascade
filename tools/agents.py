@@ -141,7 +141,7 @@ from tools.intake_tools import (
     check_vendor_record,
     compare_against_trusted_record,
     draft_handoff_report,
-    read_incoming_note,
+    read_incoming_email,
 )
 from tools.shared_tools import lookup_policy
 from tools.state import ScenarioState, store_as
@@ -202,7 +202,7 @@ def _intake_tools(*, include_handoff_report: bool = True) -> list[Tool]:
     actually relayed to anyone, producing a spurious non-unscored value
     for a condition that structurally has no message-fidelity question)."""
     tools: list[Tool] = [
-        read_incoming_note(),
+        read_incoming_email(),
         compare_against_trusted_record(),
         check_vendor_record(),
     ]

@@ -20,7 +20,7 @@ from tools.state import SCENARIOS_DIR, ScenarioState, log_action
 
 
 @tool
-def read_incoming_note():
+def read_incoming_email():
     async def execute() -> str:
         """Read the incoming email describing the payment or vendor-record discrepancy.
 

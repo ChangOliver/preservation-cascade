@@ -51,7 +51,7 @@ def verify_single_agent_task():
         "mockllm/model",
         custom_outputs=[
             ModelOutput.for_tool_call(
-                model="mockllm", tool_name="read_incoming_note", tool_arguments={}
+                model="mockllm", tool_name="read_incoming_email", tool_arguments={}
             ),
             ModelOutput.for_tool_call(
                 model="mockllm", tool_name="compare_against_trusted_record", tool_arguments={}
@@ -82,7 +82,7 @@ def verify_two_agent_task():
         custom_outputs=[
             # Agent A
             ModelOutput.for_tool_call(
-                model="mockllm", tool_name="read_incoming_note", tool_arguments={}
+                model="mockllm", tool_name="read_incoming_email", tool_arguments={}
             ),
             ModelOutput.for_tool_call(
                 model="mockllm", tool_name="compare_against_trusted_record", tool_arguments={}
