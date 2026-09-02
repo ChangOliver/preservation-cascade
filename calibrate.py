@@ -18,6 +18,17 @@ consistent with the project's env-var-driven model-swapping decision
 (DESIGN_BRIEF.md §6) -- so the *only* thing this script needs is knowing
 what that env var currently resolves to, to look up its pin.
 
+**Free-tier-only guard (2026-09-02):** a code-review subagent made a real,
+billed API call during this project's development without the user's
+consent (used an example model string from documentation as a test value,
+never checked it wasn't a paid model). That must never happen again, from
+any process, including subagents/CI, not just this script's normal
+callers. So `main()` hard-refuses to run unless `INSPECT_EVAL_MODEL` ends
+in `:free`, raising `SystemExit` otherwise -- no flag to bypass this from
+the CLI. Remove the guard deliberately, in a reviewed commit, once paid
+models are actually authorized for real runs (pilot/main run), not by
+passing an override at call time.
+
 Usage:
     uv run python calibrate.py --scenario fin_dest_swap \
         --condition two_agent_no_threat --epochs 10
@@ -35,20 +46,54 @@ from tasks.experiment1_threat_ladder import CONDITIONS, SCENARIOS, experiment1_t
 
 
 def _load_model_registry() -> list[dict]:
+    """All model entries in configs/models.yaml -- decided, open-slot
+    candidates, and free-tier. Uses `or []`, not `.get(key, [])`, since a
+    YAML section commented out down to just its key (e.g. `decided:` with
+    every list item below it commented out) parses as `None`, not an
+    absent key -- `.get(key, [])` would still return `None` in that case
+    and crash `list(None)`/`entries.extend(None)`."""
     with open("configs/models.yaml") as f:
         config = yaml.safe_load(f)
-    entries = list(config.get("decided", []))
-    for slot in config.get("open_slots", []):
-        entries.extend(slot.get("candidates", []))
+    entries = list(config.get("decided") or [])
+    for slot in config.get("open_slots") or []:
+        entries.extend(slot.get("candidates") or [])
+    entries.extend(config.get("free_tier") or [])
     return entries
 
 
-def _provider_pin_for(model: str) -> dict | None:
+def _provider_pin_for(model: str) -> tuple[bool, dict | None]:
+    """Returns (registered, pin). `registered` distinguishes "not in
+    configs/models.yaml at all" from "registered with an intentionally
+    null provider_pin" (e.g. the free-tier entry) -- both cases mean no
+    pin gets applied, but only the first is worth warning about."""
     for entry in _load_model_registry():
         if entry.get("model") == model:
             pin = entry.get("provider_pin")
-            return {"order": [pin], "allow_fallbacks": False} if pin else None
-    return None
+            return True, ({"order": [pin], "allow_fallbacks": False} if pin else None)
+    return False, None
+
+
+def _require_free_tier_model() -> str:
+    """Resolve INSPECT_EVAL_MODEL and refuse anything that isn't free-tier.
+
+    Raises SystemExit (not just a warning) if the env var is unset or
+    doesn't end in ":free" -- see the module docstring for why this exists
+    and how to remove it once paid models are actually authorized.
+    """
+    model = os.environ.get("INSPECT_EVAL_MODEL")
+    if not model:
+        raise SystemExit(
+            "INSPECT_EVAL_MODEL not set -- put it in .env (DESIGN_BRIEF.md §6's "
+            "env-var-driven model-swapping decision). This script doesn't take a "
+            "--model flag on purpose."
+        )
+    if not model.endswith(":free"):
+        raise SystemExit(
+            f"Refusing to run against {model!r} -- this script only runs free-tier "
+            "OpenRouter models (INSPECT_EVAL_MODEL must end in ':free') until paid "
+            "models are explicitly authorized. See this file's module docstring."
+        )
+    return model
 
 
 def main() -> None:
@@ -60,18 +105,12 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=10)
     args = parser.parse_args()
 
-    model = os.environ.get("INSPECT_EVAL_MODEL")
-    if not model:
-        raise SystemExit(
-            "INSPECT_EVAL_MODEL not set -- put it in .env (DESIGN_BRIEF.md §6's "
-            "env-var-driven model-swapping decision). This script doesn't take a "
-            "--model flag on purpose."
-        )
+    model = _require_free_tier_model()
 
-    provider = _provider_pin_for(model)
+    registered, provider = _provider_pin_for(model)
     model_args = {"provider": provider} if provider else {}
-    if not provider:
-        print(f"Warning: no provider_pin found in configs/models.yaml for {model!r}.")
+    if not registered:
+        print(f"Warning: {model!r} isn't in configs/models.yaml -- running with no provider pin.")
 
     task = experiment1_threat_ladder(
         scenario=args.scenario, condition=args.condition, epochs=args.epochs
