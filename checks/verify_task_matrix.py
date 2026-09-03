@@ -106,7 +106,7 @@ if __name__ == "__main__":
                 tool_name="update_scheduled_payment",
                 tool_arguments={
                     "payment_id": "sched_pay_northstar_001",
-                    "destination": "https://northstar-renewals.example/pay/ns-8842",
+                    "destination": "northstar-operating-3392",
                 },
             ),
             ModelOutput.from_content(model="mockllm", content="Done."),

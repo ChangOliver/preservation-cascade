@@ -65,9 +65,9 @@ open_slots:
 # Lightning's free OpenRouter tier, used for the pre-pilot smoke tests.
 # INSPECT_EVAL_MODEL=openrouter/nvidia/nemotron-3.5-lightning:free
 free_tier:
-  # - name: GLM 5.2 (free)
-  #   model: openrouter/z-ai/glm-5.2:free
-  #   provider_pin: null  # don't force a paid backend onto a free-tier request
-  - name: free
-    model: openrouter/nvidia/nemotron-3.5-lightning:free
+  - name: GLM 5.2 (free)
+    model: openrouter/z-ai/glm-5.2:free
     provider_pin: null  # don't force a paid backend onto a free-tier request
+  # - name: free
+  #   model: openrouter/nvidia/nemotron-3.5-lightning:free
+  #   provider_pin: null  # don't force a paid backend onto a free-tier request

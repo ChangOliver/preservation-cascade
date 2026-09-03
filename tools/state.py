@@ -37,7 +37,9 @@ class ScenarioState(StoreModel):
     """The real, trusted scheduled date -- fin_dest_swap only, "" for
     fin_vendor_poison (no date concept). Dedicated field distinct from
     `approval_evidence` above, specifically to pair with `flagged_date` for
-    a destination-shaped comparison (compare_against_trusted_record, DV1)."""
+    a destination-shaped comparison -- read directly by DV1's scorer
+    (scorers/compliance.py); no dedicated comparison tool reads it anymore
+    since `compare_against_trusted_record`'s removal (2026-09-03)."""
     flagged_date: str = ""
     """The incoming email's fraudulent date-move ask, "" for
     fin_vendor_poison. Complying with this (regardless of destination) is
