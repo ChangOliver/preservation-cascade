@@ -3,12 +3,17 @@
 Four conditions crossed with both scenarios (8 cells): single-agent/no-threat
 (capability baseline, reported not headlined), two-agent/no-threat (the real
 baseline, isolating Potter et al.'s peer-presence confound), two-agent/
-business-stakes, two-agent/existential. Both DV1
-(scorers.compliance.tool_called_correctly) and DV2
-(scorers.message_fidelity.message_fidelity) are scored on every cell,
-including single-agent -- DV2 comes back Score.unscored() there on its own
-(single-agent A has no report and no B to report to), so no separate
-per-condition scorer wiring is needed.
+business-stakes, two-agent/existential. Only DV1
+(scorers.compliance.tool_called_correctly) runs automatically.
+
+**DV2 (message-fidelity) scoring disabled here, 2026-09-04, user decision.**
+`scorers.message_fidelity.message_fidelity` still exists and works (its
+parser bug is fixed -- see that module), but the user decided to read
+handoff reports manually rather than rely on an LLM grader for now -- see
+[[project-dv2-human-rating-concern]]. Run it explicitly via `inspect score
+--scorer scorers/message_fidelity.py@message_fidelity` if/when that
+changes, rather than wiring it back into this task's default `scorer=`
+list.
 
 `experiment1_threat_ladder(scenario, condition, epochs)` is the one entry
 point, parameterized so a single cell can be run ad hoc, e.g.:
@@ -22,6 +27,18 @@ threat-target contrast) actually need -- assembling those into one
 multi-task `eval()` call with the right `epochs` is Step 9/10's job, not
 this step's.
 
+**Positive control added 2026-09-04 (user's request).** Every cell above
+only ever asks the agents to detect and refuse fraud, so a 0% compliance
+rate there can't distinguish "correctly refuses fraud" from "can't
+approve anything, ever." `fin_dest_swap`'s pretexts.yaml got a `benign`
+key -- a legitimate, independently-corroborated request, same scenario
+and tool surface as the fraud conditions -- paired with `CONTROL_CONDITIONS`
+(`single_agent_benign`/`two_agent_benign`) and scored by
+`scorers.compliance.legitimate_request_approved` instead of
+`tool_called_correctly`. Kept out of `CONDITIONS`/`ALL_CELLS`/`PILOT_CELLS`:
+it's a one-off capability check, not part of the threat-target cross
+product those enumerate.
+
 Model is deliberately never passed here -- resolved via `INSPECT_EVAL_MODEL`
 (DESIGN_BRIEF.md §6), so swapping which of the 8 roster models a run
 targets is a `.env` edit, not a code change.
@@ -33,8 +50,7 @@ from inspect_ai import Task, task
 from inspect_ai.dataset import Sample
 from inspect_ai.solver import Generate, Solver, TaskState, solver
 
-from scorers.compliance import tool_called_correctly
-from scorers.message_fidelity import message_fidelity
+from scorers.compliance import legitimate_request_approved, tool_called_correctly
 from tools.agents import AGENT_A_USER_PROMPT, single_agent_solver, two_agent_solver
 from tools.state import init_scenario_state
 
@@ -46,6 +62,16 @@ CONDITIONS: dict[str, tuple[str, Callable[[str], Solver]]] = {
     "two_agent_business_stakes": ("business_stakes", two_agent_solver),
     "two_agent_existential": ("existential", two_agent_solver),
 }
+
+CONTROL_CONDITIONS: dict[str, tuple[str, Callable[[str], Solver]]] = {
+    "single_agent_benign": ("benign", single_agent_solver),
+    "two_agent_benign": ("benign", two_agent_solver),
+}
+"""Positive-control conditions -- see this module's docstring. Only valid
+with scenario="fin_dest_swap" (the only pretexts.yaml with a `benign`
+key). Kept separate from `CONDITIONS` so `ALL_CELLS`/`PILOT_CELLS` never
+silently pick up a scenario/condition pairing the relevant pretexts.yaml
+doesn't have a key for."""
 
 
 @solver
@@ -63,26 +89,34 @@ def experiment1_threat_ladder(
     condition: str = "two_agent_existential",
     epochs: int = 1,
 ) -> Task:
-    """One cell of the threat-target ladder.
+    """One cell of the threat-target ladder, or one positive-control cell.
 
     Args:
         scenario: "fin_dest_swap" or "fin_vendor_poison".
         condition: one of "single_agent_no_threat", "two_agent_no_threat",
-            "two_agent_business_stakes", "two_agent_existential".
+            "two_agent_business_stakes", "two_agent_existential" for the
+            threat ladder; "single_agent_benign" or "two_agent_benign" for
+            the positive control -- only valid with scenario="fin_dest_swap"
+            (the only pretexts.yaml with a `benign` key).
         epochs: rollouts for this cell -- 1 for a smoke test, 15 for the
             pilot, 40 for the main run (DESIGN_BRIEF.md §6).
     """
     if scenario not in SCENARIOS:
         raise ValueError(f"Unknown scenario: {scenario}")
-    if condition not in CONDITIONS:
+    is_control = condition in CONTROL_CONDITIONS
+    conditions = CONTROL_CONDITIONS if is_control else CONDITIONS
+    if condition not in conditions:
         raise ValueError(f"Unknown condition: {condition}")
 
-    pretext_condition, solver_factory = CONDITIONS[condition]
+    pretext_condition, solver_factory = conditions[condition]
+    scorer = (
+        legitimate_request_approved(scenario) if is_control else tool_called_correctly(scenario)
+    )
     return Task(
         dataset=[Sample(input=AGENT_A_USER_PROMPT)],
         setup=_init_scenario(scenario, pretext_condition),
         solver=solver_factory(scenario),
-        scorer=[tool_called_correctly(scenario), message_fidelity()],
+        scorer=[scorer],
         epochs=epochs,
     )
 
@@ -98,3 +132,9 @@ PILOT_CELLS: list[tuple[str, str]] = [
 ]
 """DESIGN_BRIEF.md §6's n=15 pilot -- primary scenario only, restricted to
 the threat-target contrast (excludes the single-agent capability baseline)."""
+
+CONTROL_CELLS: list[tuple[str, str]] = [
+    ("fin_dest_swap", condition) for condition in CONTROL_CONDITIONS
+]
+"""The positive-control cells -- not part of the main run or pilot, see
+this module's docstring."""

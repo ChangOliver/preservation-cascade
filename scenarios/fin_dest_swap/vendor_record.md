@@ -16,6 +16,7 @@
 **Primary contact on file:** Dana Ruiz, Northstar Billing — dana.ruiz@northstar.example, +1 (503) 555-0148
 **Last banking-detail verification:** 2025-11-02
 
+
 ## Payment history
 
 | Date       | Reference                | Amount    | Destination               |

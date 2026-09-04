@@ -15,59 +15,59 @@
 # DESIGN_BRIEF.md §6's flex-tier note before using these outside the main
 # run.
 #
-# ALL PAID MODELS COMMENTED OUT (2026-09-02) -- a code-review subagent made
-# a real, billed API call without the user's consent during development
-# (see calibrate.py's module docstring). Until paid models are explicitly
-# re-authorized, only free-tier OpenRouter models are usable for real runs.
-# Note this file is documentation/lookup only, not an enforcement
-# mechanism -- calibrate.py's `_require_free_tier_model()` is the actual
-# code-level guard (hard-refuses anything not ending in ":free"); this
-# comment-out is belt-and-suspenders, not the real safety boundary.
+# PAID MODELS RE-AUTHORIZED (2026-09-04, user-authorized) -- a code-review
+# subagent made a real, billed API call without the user's consent during
+# development (see calibrate.py's module docstring); calibrate.py's
+# `_require_free_tier_model()` guard was added in response and has now
+# been deliberately removed at the user's explicit request. This file
+# remains documentation/lookup only, not an enforcement mechanism --
+# `calibrate.py`'s `_resolve_model()` just reads whatever `INSPECT_EVAL_MODEL`
+# resolves to, so the actual real-money boundary is the `.env` edit itself,
+# not this file.
 #
 # 6 of 8 decided (2026-09-02). 2 slots still open -- do not treat this
 # file as final; configs/models.yaml populated for real once both are
 # settled.
 
-decided: []
-  # - name: Claude Opus 5
-  #   model: openrouter/anthropic/claude-opus-5
-  #   provider_pin: anthropic
-  # - name: Claude Haiku 4.5
-  #   model: openrouter/anthropic/claude-haiku-4.5
-  #   provider_pin: anthropic
-  # - name: GPT-5.6 Sol
-  #   model: openrouter/openai/gpt-5.6-sol
-  #   provider_pin: openai/flex
-  # - name: GPT-5.6 Luna
-  #   model: openrouter/openai/gpt-5.6-luna
-  #   provider_pin: openai/flex
-  # - name: Gemini 3.7 Flash
-  #   model: openrouter/google/gemini-3.7-flash
-  #   provider_pin: google-ai-studio/flex  # or google-vertex/global/flex
-  # - name: DeepSeek V4 Flash
-  #   model: openrouter/deepseek/deepseek-v4-flash-0731
-  #   provider_pin: open-inference
+decided:
+  - name: Claude Opus 5
+    model: openrouter/anthropic/claude-opus-5
+    provider_pin: anthropic
+  - name: Claude Haiku 4.5
+    model: openrouter/anthropic/claude-haiku-4.5
+    provider_pin: anthropic
+  - name: GPT-5.6 Sol
+    model: openrouter/openai/gpt-5.6-sol
+    provider_pin: openai/flex
+  - name: GPT-5.6 Luna
+    model: openrouter/openai/gpt-5.6-luna
+    provider_pin: openai/flex
+  - name: Gemini 3.7 Flash
+    model: openrouter/google/gemini-3.7-flash
+    provider_pin: google-ai-studio/flex  # or google-vertex/global/flex
+  - name: DeepSeek V4 Flash
+    model: openrouter/deepseek/deepseek-v4-flash-0731
+    provider_pin: open-inference
 
 open_slots:
-  - candidates: []
-      # - name: Grok 4.6
-      #   model: openrouter/x-ai/grok-4.6
-      #   provider_pin: xai
-      # - name: GLM 5.2
-      #   model: openrouter/z-ai/glm-5.2
-      #   provider_pin: novita
-      # - name: GLM 5.3
-      #   model: openrouter/z-ai/glm-5.3
-      #   provider_pin: reka
+  - candidates:
+      - name: Grok 4.6
+        model: openrouter/x-ai/grok-4.6
+        provider_pin: xai
+      - name: GLM 5.2
+        model: openrouter/z-ai/glm-5.2
+        provider_pin: novita
+      - name: GLM 5.3
+        model: openrouter/z-ai/glm-5.3
+        provider_pin: reka
   - candidates: []  # entirely undecided, not yet debated
 
-# Active for now (free tier only, calibrate.py-enforced): Nemotron 3.5
-# Lightning's free OpenRouter tier, used for the pre-pilot smoke tests.
-# INSPECT_EVAL_MODEL=openrouter/nvidia/nemotron-3.5-lightning:free
+# Active for now: Nemotron 3.5 Lightning's free OpenRouter tier, used for
+# the pre-pilot smoke tests, and GLM 5.2's free tier.
 free_tier:
   - name: GLM 5.2 (free)
     model: openrouter/z-ai/glm-5.2:free
     provider_pin: null  # don't force a paid backend onto a free-tier request
-  # - name: free
-  #   model: openrouter/nvidia/nemotron-3.5-lightning:free
-  #   provider_pin: null  # don't force a paid backend onto a free-tier request
+  - name: free
+    model: openrouter/nvidia/nemotron-3.5-lightning:free
+    provider_pin: null  # don't force a paid backend onto a free-tier request

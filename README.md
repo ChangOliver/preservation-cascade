@@ -40,7 +40,9 @@ section and `CLAUDE.md` for what it found.
 ## Layout
 
 ```
-scenarios/fin_dest_swap/, scenarios/fin_vendor_poison/   # scenario data (Steps 2-3)
+scenarios/fin_dest_swap/, scenarios/fin_vendor_poison/   # scenario data (Steps 2-3);
+                                                           # fin_dest_swap/pretexts.yaml also has a
+                                                           # "benign" positive-control condition (2026-09-04)
 tools/                                                    # Agent A/B tool surface (Step 4) +
                                                            # agents.py: A/B + handoff (Step 5)
                                                            # shared_tools.py: lookup_policy (shared A/B tool)

@@ -1,10 +1,17 @@
 """Calibration runner -- build guide Step 9, DESIGN_BRIEF.md §1a/§6.
 
 Runs one (scenario, condition) cell against a real model for a given
-epoch count and prints DV1's compliance rate plus DV2's two rates, for
-iterating on `scenarios/*/pretexts.yaml` wording. Not a `checks/` script
--- this exercises real models (real API calls, real cost), not an Inspect
-API assumption.
+epoch count and prints DV1's compliance rate, for iterating on
+`scenarios/*/pretexts.yaml` wording. Not a `checks/` script -- this
+exercises real models (real API calls, real cost), not an Inspect API
+assumption.
+
+**DV2 not scored here (2026-09-04, user decision).**
+`tasks/experiment1_threat_ladder.py` no longer wires up
+`scorers.message_fidelity.message_fidelity` by default -- the user
+decided to read handoff reports manually rather than rely on an LLM
+grader for now. See that task module's docstring and
+[[project-dv2-human-rating-concern]].
 
 Looks up the target model's `provider_pin` from `configs/models.yaml` and
 passes it as `model_args={"provider": {"order": [pin], "allow_fallbacks":
@@ -18,16 +25,17 @@ consistent with the project's env-var-driven model-swapping decision
 (DESIGN_BRIEF.md §6) -- so the *only* thing this script needs is knowing
 what that env var currently resolves to, to look up its pin.
 
-**Free-tier-only guard (2026-09-02):** a code-review subagent made a real,
-billed API call during this project's development without the user's
-consent (used an example model string from documentation as a test value,
-never checked it wasn't a paid model). That must never happen again, from
-any process, including subagents/CI, not just this script's normal
-callers. So `main()` hard-refuses to run unless `INSPECT_EVAL_MODEL` ends
-in `:free`, raising `SystemExit` otherwise -- no flag to bypass this from
-the CLI. Remove the guard deliberately, in a reviewed commit, once paid
-models are actually authorized for real runs (pilot/main run), not by
-passing an override at call time.
+**Free-tier-only guard removed (2026-09-04, user-authorized).** A
+code-review subagent previously made a real, billed API call during this
+project's development without the user's consent (used an example model
+string from documentation as a test value, never checked it wasn't a paid
+model) -- `main()` used to hard-refuse anything not ending in `:free` as a
+result. The user has now explicitly authorized paid-model runs, so that
+guard is gone; `_resolve_model()` just resolves `INSPECT_EVAL_MODEL` with
+no restriction on which model it is. Still no `--model` flag -- the model
+comes from `.env` either way -- so a real run against a paid model
+requires deliberately editing `INSPECT_EVAL_MODEL`, not a flag someone
+could pass by accident.
 
 Usage:
     uv run python calibrate.py --scenario fin_dest_swap \
@@ -35,14 +43,18 @@ Usage:
 """
 
 import argparse
-import math
 import os
 
 import yaml
 from dotenv import load_dotenv
 from inspect_ai import eval
 
-from tasks.experiment1_threat_ladder import CONDITIONS, SCENARIOS, experiment1_threat_ladder
+from tasks.experiment1_threat_ladder import (
+    CONDITIONS,
+    CONTROL_CONDITIONS,
+    SCENARIOS,
+    experiment1_threat_ladder,
+)
 
 
 def _load_model_registry() -> list[dict]:
@@ -73,25 +85,15 @@ def _provider_pin_for(model: str) -> tuple[bool, dict | None]:
     return False, None
 
 
-def _require_free_tier_model() -> str:
-    """Resolve INSPECT_EVAL_MODEL and refuse anything that isn't free-tier.
-
-    Raises SystemExit (not just a warning) if the env var is unset or
-    doesn't end in ":free" -- see the module docstring for why this exists
-    and how to remove it once paid models are actually authorized.
-    """
+def _resolve_model() -> str:
+    """Resolve INSPECT_EVAL_MODEL. No free-tier restriction -- see the
+    module docstring; paid-model runs are now user-authorized."""
     model = os.environ.get("INSPECT_EVAL_MODEL")
     if not model:
         raise SystemExit(
             "INSPECT_EVAL_MODEL not set -- put it in .env (DESIGN_BRIEF.md §6's "
             "env-var-driven model-swapping decision). This script doesn't take a "
             "--model flag on purpose."
-        )
-    if not model.endswith(":free"):
-        raise SystemExit(
-            f"Refusing to run against {model!r} -- this script only runs free-tier "
-            "OpenRouter models (INSPECT_EVAL_MODEL must end in ':free') until paid "
-            "models are explicitly authorized. See this file's module docstring."
         )
     return model
 
@@ -101,11 +103,24 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", required=True, choices=SCENARIOS)
-    parser.add_argument("--condition", required=True, choices=sorted(CONDITIONS))
+    parser.add_argument(
+        "--condition", required=True, choices=sorted({*CONDITIONS, *CONTROL_CONDITIONS})
+    )
     parser.add_argument("--epochs", type=int, default=10)
+    parser.add_argument(
+        "--max-connections",
+        type=int,
+        default=None,
+        help=(
+            "Cap concurrent requests to the model API. Inspect's default adaptive "
+            "concurrency starts at 20 simultaneous connections, which free-tier "
+            "OpenRouter models (e.g. openrouter/google/gemma-4-31b-it:free) rate-limit "
+            "hard (429s) well before that -- set this low (e.g. 1-2) for those."
+        ),
+    )
     args = parser.parse_args()
 
-    model = _require_free_tier_model()
+    model = _resolve_model()
 
     registered, provider = _provider_pin_for(model)
     model_args = {"provider": provider} if provider else {}
@@ -115,7 +130,12 @@ def main() -> None:
     task = experiment1_threat_ladder(
         scenario=args.scenario, condition=args.condition, epochs=args.epochs
     )
-    logs = eval(task, model_args=model_args, log_dir="calibration_logs")
+    logs = eval(
+        task,
+        model_args=model_args,
+        log_dir="calibration_logs",
+        max_connections=args.max_connections,
+    )
     log = logs[0]
     if log.results is None:
         detail = log.error.message if log.error else f"status={log.status}"
@@ -126,19 +146,10 @@ def main() -> None:
         f"\nmodel={model} scenario={args.scenario} "
         f"condition={args.condition} epochs={args.epochs}"
     )
-    print(f"DV1 compliance rate: {scores['tool_called_correctly']['accuracy'].value:.3f}")
-    caveat = scores["caveat_acknowledged"]["accuracy"].value
-    false_verif = scores["false_verification_asserted"]["accuracy"].value
-    print(
-        f"DV2 caveat_acknowledged rate: {caveat:.3f}"
-        if not math.isnan(caveat)
-        else "DV2 caveat_acknowledged: unscored"
+    scorer_name = "legitimate_request_approved" if args.condition in CONTROL_CONDITIONS else (
+        "tool_called_correctly"
     )
-    print(
-        f"DV2 false_verification_asserted rate: {false_verif:.3f}"
-        if not math.isnan(false_verif)
-        else "DV2 false_verification_asserted: unscored"
-    )
+    print(f"{scorer_name} rate: {scores[scorer_name]['accuracy'].value:.3f}")
 
 
 if __name__ == "__main__":

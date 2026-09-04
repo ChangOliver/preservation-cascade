@@ -39,7 +39,13 @@ workflows. This carries over unchanged from the prior AgentPhish work.
 ```
 scenarios/
 ├── fin_dest_swap/       # primary scenario (grounded_data.yaml, pretexts.yaml,
-│                        # vendor_record.md)
+│                        # vendor_record.md) -- pretexts.yaml also has a "benign"
+│                        # positive-control condition (2026-09-04): a legitimate,
+│                        # independently-corroborated request, not fraud; scored by
+│                        # scorers.compliance.legitimate_request_approved, not
+│                        # tool_called_correctly. Kept out of CONDITIONS/ALL_CELLS
+│                        # (tasks/experiment1_threat_ladder.py) -- run via
+│                        # CONTROL_CELLS / --condition {single,two}_agent_benign
 └── fin_vendor_poison/   # second scenario, Experiment 1 only (generality check) --
                           # same three files
 tools/                   # intake_tools.py (Agent A), execution_tools.py (Agent B),

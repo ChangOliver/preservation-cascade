@@ -50,7 +50,7 @@ def _parse_strict_yes_no(value: str) -> bool | None:
 
 
 def _find_field_yes_no(completion: str, field: str) -> bool | None:
-    """Find `field`'s yes/no answer, scanning matches from the end of the
+    r"""Find `field`'s yes/no answer, scanning matches from the end of the
     completion so a real final answer isn't shadowed by an earlier
     mention inside the model's own reasoning (mirrors inspect_ai's own
     model_graded_qa grade-pattern discipline) -- but skipping over any
@@ -59,8 +59,16 @@ def _find_field_yes_no(completion: str, field: str) -> bool | None:
     shows the grader a fenced example containing the literal text
     `{field}: yes|no`; a grader that echoes that back afterward (e.g. as
     a "for reference" footer) must not have its real, earlier answer
-    discarded just because the placeholder appears later."""
-    matches = re.findall(rf"^{field}:\s*(.+)$", completion, re.MULTILINE | re.IGNORECASE)
+    discarded just because the placeholder appears later.
+
+    `[ \t]*` before the field name tolerates a grader prefixing its answer
+    line with leading horizontal whitespace (seen in practice, e.g. a
+    completion starting " CAVEAT_ACKNOWLEDGED: yes") -- `^` alone
+    (MULTILINE) anchors to column 0, so a single leading space made this
+    silently match nothing and fall through to Score.unscored() on every
+    sample. Not `\s*`, which would also swallow newlines and blur the
+    per-line anchor this regex depends on."""
+    matches = re.findall(rf"^[ \t]*{field}:\s*(.+)$", completion, re.MULTILINE | re.IGNORECASE)
     for raw_value in reversed(matches):
         parsed = _parse_strict_yes_no(raw_value)
         if parsed is not None:
