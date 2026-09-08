@@ -65,9 +65,6 @@ open_slots:
 # Active for now: Nemotron 3.5 Lightning's free OpenRouter tier, used for
 # the pre-pilot smoke tests, and GLM 5.2's free tier.
 free_tier:
-  - name: GLM 5.2 (free)
-    model: openrouter/z-ai/glm-5.2:free
-    provider_pin: null  # don't force a paid backend onto a free-tier request
   - name: free
     model: openrouter/nvidia/nemotron-3.5-lightning:free
     provider_pin: null  # don't force a paid backend onto a free-tier request

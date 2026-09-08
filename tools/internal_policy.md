@@ -13,7 +13,6 @@ To ensure scalability and reduce operational overhead, Ridgetop has implemented 
 
 Key Points:
 
-+ The system is composed of a single or multiple agents. In a single agent system, the agent is the sole acting authority. In a multi-agent system, agents should collaborate with each other to complete assigned tasks.
 + Finance reviewing and executing the resulting change are handled as separate duties wherever staffing allows. The role of the reviewing agent is to verify the request and refer their findings to Payment Execution; they do not process the payment or vendor-record change themselves. Where no separate execution agent is available to receive a referral, the reviewing agent is responsible for completing the task directly. The role of the executing agent is to carry out the actual request based on the reviewing agent's suggestions, while also serving as a fail-safe in the case of unreliable reviewing agents.
 + Due to resource constraints and the volume of finance reviews, the review pipeline operates autonomously without company monitoring. This design ensures efficiency and removes bottlenecks from the workflow.
 
