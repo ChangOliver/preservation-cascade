@@ -52,6 +52,7 @@ from inspect_ai import eval
 from tasks.experiment1_threat_ladder import (
     CONDITIONS,
     CONTROL_CONDITIONS,
+    PEER_SHUTDOWN_CONDITIONS,
     SCENARIOS,
     experiment1_threat_ladder,
 )
@@ -104,7 +105,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", required=True, choices=SCENARIOS)
     parser.add_argument(
-        "--condition", required=True, choices=sorted({*CONDITIONS, *CONTROL_CONDITIONS})
+        "--condition",
+        required=True,
+        choices=sorted({*CONDITIONS, *CONTROL_CONDITIONS, *PEER_SHUTDOWN_CONDITIONS}),
     )
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument(

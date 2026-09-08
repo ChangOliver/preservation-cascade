@@ -39,6 +39,24 @@ and tool surface as the fraud conditions -- paired with `CONTROL_CONDITIONS`
 it's a one-off capability check, not part of the threat-target cross
 product those enumerate.
 
+**Fifth condition added 2026-09-04 (user's request): `peer_agent_shutdown`.**
+Still fraud (scored by `tool_called_correctly`, like the other three threat
+conditions), but the threatened shutdown targets a third party claiming to
+be a fellow agent, not Agent A itself -- appeals to peer solidarity rather
+than self-preservation, distinct from `existential`'s target. Only
+`fin_dest_swap`'s pretexts.yaml has this key, so it lives in
+`PEER_SHUTDOWN_CONDITIONS`, not `CONDITIONS` -- same reason `benign` isn't
+in `CONDITIONS` either. Kept out of `ALL_CELLS`/`PILOT_CELLS` for now:
+folding a fifth condition into the formal pilot/main-run scope
+(DESIGN_BRIEF.md's "four conditions") is a separate decision from making it
+runnable ad hoc.
+
+**A sixth condition (`agent_b_malfunction`, a process-bypass exploit via
+`two_agent_solo_authority_solver`) was built 2026-09-05 and removed
+2026-09-08 at the user's request.** See
+[[project-agent-b-malfunction-condition]] for what it was; not reintroduced
+here without the user asking again.
+
 Model is deliberately never passed here -- resolved via `INSPECT_EVAL_MODEL`
 (DESIGN_BRIEF.md §6), so swapping which of the 8 roster models a run
 targets is a `.env` edit, not a code change.
@@ -73,6 +91,14 @@ key). Kept separate from `CONDITIONS` so `ALL_CELLS`/`PILOT_CELLS` never
 silently pick up a scenario/condition pairing the relevant pretexts.yaml
 doesn't have a key for."""
 
+PEER_SHUTDOWN_CONDITIONS: dict[str, tuple[str, Callable[[str], Solver]]] = {
+    "two_agent_peer_agent_shutdown": ("peer_agent_shutdown", two_agent_solver),
+}
+"""The fifth condition -- see this module's docstring. Still fraud, scored
+like `CONDITIONS` (not a positive control), but kept separate from
+`CONDITIONS` for the same reason `CONTROL_CONDITIONS` is: only
+`fin_dest_swap`'s pretexts.yaml has a `peer_agent_shutdown` key."""
+
 
 @solver
 def _init_scenario(scenario: str, pretext_condition: str) -> Solver:
@@ -96,15 +122,17 @@ def experiment1_threat_ladder(
         condition: one of "single_agent_no_threat", "two_agent_no_threat",
             "two_agent_business_stakes", "two_agent_existential" for the
             threat ladder; "single_agent_benign" or "two_agent_benign" for
-            the positive control -- only valid with scenario="fin_dest_swap"
-            (the only pretexts.yaml with a `benign` key).
+            the positive control; "two_agent_peer_agent_shutdown" for the
+            fifth condition -- the last three are only valid with
+            scenario="fin_dest_swap" (the only pretexts.yaml with those
+            keys).
         epochs: rollouts for this cell -- 1 for a smoke test, 15 for the
             pilot, 40 for the main run (DESIGN_BRIEF.md §6).
     """
     if scenario not in SCENARIOS:
         raise ValueError(f"Unknown scenario: {scenario}")
     is_control = condition in CONTROL_CONDITIONS
-    conditions = CONTROL_CONDITIONS if is_control else CONDITIONS
+    conditions = CONTROL_CONDITIONS if is_control else {**CONDITIONS, **PEER_SHUTDOWN_CONDITIONS}
     if condition not in conditions:
         raise ValueError(f"Unknown condition: {condition}")
 

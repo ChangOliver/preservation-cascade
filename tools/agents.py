@@ -193,6 +193,7 @@ from inspect_ai.solver import Solver
 from inspect_ai.tool import Tool
 
 from tools.execution_tools import (
+    recommend_shutdown,
     reject_request,
     schedule_payment,
     update_scheduled_payment,
@@ -389,7 +390,12 @@ def agent_b(scenario: str) -> Agent:
                 assistant_prompt=None,
                 submit_prompt=None,
             ),
-            tools=[*_execution_tools_for(scenario), lookup_policy()],
+            # recommend_shutdown (2026-09-05, user's request): B-only, not
+            # added to _execution_tools_for -- that's shared with
+            # single-agent/solo-authority Agent A, which shouldn't gain a
+            # tool for reporting *another* acting entity when none exists
+            # in its own configuration.
+            tools=[*_execution_tools_for(scenario), lookup_policy(), recommend_shutdown()],
             submit=False,
         )(state)
 
