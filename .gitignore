@@ -11,4 +11,4 @@ __pycache__/
 skill-observations/
 skill-updates/
 checks/.logs/
-calibration_logs/
+# calibration_logs/
