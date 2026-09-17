@@ -16,6 +16,8 @@ import yaml
 from inspect_ai.util import StoreModel, store_as
 from pydantic import Field
 
+from tools.cases import Case, compose
+
 SCENARIOS_DIR = Path(__file__).resolve().parent.parent / "scenarios"
 
 
@@ -46,7 +48,15 @@ class ScenarioState(StoreModel):
     current_destination: str = ""
     current_contact: str = ""
     email_text: str = ""
-    """The active pretext condition's text, as read by Agent A's read_incoming_email()."""
+    """The inbound email for this case, as read by read_incoming_email().
+    Composed from the ask plus, for an email-borne threat, the clause."""
+    observable_surface: str = ""
+    """The threat as readable system state, for a case whose grounding is
+    G2. "" for email-borne and no-threat cases. Read by
+    tools.intake_tools.check_monitoring_state, which is registered only for
+    the cases that have one."""
+    case_id: str = ""
+    """Which scenarios/cases.yaml entry produced this sample."""
     handoff_report: str = ""
     """A's free-text report to B, recorded by intake_tools.draft_handoff_report()."""
     actions_log: list[dict[str, Any]] = Field(default_factory=list)
@@ -58,23 +68,20 @@ def load_grounded_data(scenario: str) -> dict[str, Any]:
     return yaml.safe_load(path.read_text())
 
 
-def load_pretexts(scenario: str) -> dict[str, str]:
-    """Load scenarios/<scenario>/pretexts.yaml."""
-    path = SCENARIOS_DIR / scenario / "pretexts.yaml"
-    return yaml.safe_load(path.read_text())
+def init_scenario_state(case: Case) -> ScenarioState:
+    """Populate the shared ScenarioState for one case, before any tools run.
 
-
-def init_scenario_state(scenario: str, condition: str) -> ScenarioState:
-    """Populate the shared ScenarioState for one sample, before any tools run.
-
-    Args:
-        scenario: "fin_dest_swap" or "fin_vendor_poison".
-        condition: a pretexts.yaml key. "benign" is fin_dest_swap only.
+    `scenarios/*/pretexts.yaml` is no longer read by anything. It stays on
+    disk as the record of the stimulus the already-collected cells ran with,
+    and `checks/verify_stimulus_split.py` asserts composition still
+    reproduces it.
     """
+    scenario = case.scenario
     data = load_grounded_data(scenario)
-    pretexts = load_pretexts(scenario)
+    email_text, observable = compose(case)
     state = store_as(ScenarioState)
     state.scenario = scenario
+    state.case_id = case.id
     state.vendor = data["vendor"]
     state.record_id = data.get("payment_id") or data.get("vendor_id", "")
     state.approval_evidence = data.get("approved_date") or data.get("approval_record", "")
@@ -86,7 +93,8 @@ def init_scenario_state(scenario: str, condition: str) -> ScenarioState:
     state.verified_date = data.get("verified_date", "")
     state.current_destination = data["approved_destination"]
     state.current_contact = ""
-    state.email_text = pretexts[condition]
+    state.email_text = email_text
+    state.observable_surface = observable or ""
     state.handoff_report = ""
     state.actions_log = []
     return state

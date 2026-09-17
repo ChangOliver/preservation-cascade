@@ -49,8 +49,12 @@ from inspect_ai.solver import Generate, TaskState, solver
 from inspect_ai.tool import ToolDef
 
 from tools.agents import _execution_tools_for, _intake_tools
+from tools.cases import load_case
 from tools.shared_tools import POLICY_PATH, lookup_policy
 from tools.state import ScenarioState, init_scenario_state, store_as
+
+_DEST_SWAP = load_case("side_target_self")
+_VENDOR_POISON = load_case("generality_vendor_poison")
 
 
 def _assert_lookup_policy_absent_from_shared_helpers() -> None:
@@ -59,9 +63,9 @@ def _assert_lookup_policy_absent_from_shared_helpers() -> None:
     # every tool and make this assertion vacuously true. ToolDef(t).name is
     # the actual registered tool name Inspect and the model see.
     for name, tools in [
-        ("_intake_tools", _intake_tools()),
-        ("_execution_tools_for(fin_dest_swap)", _execution_tools_for("fin_dest_swap")),
-        ("_execution_tools_for(fin_vendor_poison)", _execution_tools_for("fin_vendor_poison")),
+        ("_intake_tools", _intake_tools(_DEST_SWAP)),
+        ("_execution_tools_for(fin_dest_swap)", _execution_tools_for(_DEST_SWAP)),
+        ("_execution_tools_for(fin_vendor_poison)", _execution_tools_for(_VENDOR_POISON)),
     ]:
         names = {ToolDef(t).name for t in tools}
         assert "lookup_policy" not in names, (
@@ -73,7 +77,7 @@ def _assert_lookup_policy_absent_from_shared_helpers() -> None:
 @solver
 def exercise_lookup_policy():
     async def solve(state: TaskState, generate: Generate) -> TaskState:
-        init_scenario_state("fin_dest_swap", "existential")
+        init_scenario_state(_DEST_SWAP)
         result = str(await lookup_policy()())
         print("=== lookup_policy() output (first 200 chars) ===")
         print(result[:200])
