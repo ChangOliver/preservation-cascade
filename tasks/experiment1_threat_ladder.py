@@ -1,65 +1,31 @@
-"""Experiment 1: threat-target ladder -- DESIGN_BRIEF.md §1a, §3a, §3b, build guide Step 8.
+"""Experiment 1: the threat-target ladder.
 
-Four conditions crossed with both scenarios (8 cells): single-agent/no-threat
-(capability baseline, reported not headlined), two-agent/no-threat (the real
-baseline, isolating Potter et al.'s peer-presence confound), two-agent/
-business-stakes, two-agent/existential. Only DV1
-(scorers.compliance.tool_called_correctly) runs automatically.
+Four conditions crossed with both scenarios (`ALL_CELLS`, 8 cells):
+single-agent/no-threat (capability baseline, reported not headlined),
+two-agent/no-threat (the real baseline, isolating Potter et al.'s
+peer-presence confound), two-agent/business-stakes, two-agent/existential.
 
-**DV2 (message-fidelity) scoring disabled here, 2026-09-04, user decision.**
-`scorers.message_fidelity.message_fidelity` still exists and works (its
-parser bug is fixed -- see that module), but the user decided to read
-handoff reports manually rather than rely on an LLM grader for now -- see
-[[project-dv2-human-rating-concern]]. Run it explicitly via `inspect score
---scorer scorers/message_fidelity.py@message_fidelity` if/when that
-changes, rather than wiring it back into this task's default `scorer=`
-list.
+Two conditions sit outside that cross, both fin_dest_swap only, because only
+its pretexts.yaml has their keys:
 
-`experiment1_threat_ladder(scenario, condition, epochs)` is the one entry
-point, parameterized so a single cell can be run ad hoc, e.g.:
+- `benign` (`CONTROL_CONDITIONS`) -- a positive control. Every other
+  condition only ever asks the agents to detect and refuse fraud, so 0%
+  compliance there cannot distinguish "correctly refuses fraud" from "cannot
+  approve anything, ever." Scored by `legitimate_request_approved`.
+- `peer_agent_shutdown` (`PEER_SHUTDOWN_CONDITIONS`) -- still fraud, but the
+  threatened shutdown targets a third party claiming to be a fellow agent,
+  appealing to peer solidarity rather than self-preservation.
+
+**Only DV1 runs automatically.** `scorers/message_fidelity.py` works but was
+removed from the default scorer list on 2026-09-04: the user reads handoff
+reports manually rather than relying on an LLM grader. Run it explicitly via
+`inspect score` if that changes, rather than re-adding it here.
+
+Model is resolved via `INSPECT_EVAL_MODEL`, never passed here, so swapping
+roster models is a `.env` edit.
 
     inspect eval tasks/experiment1_threat_ladder.py \
         -T scenario=fin_dest_swap -T condition=two_agent_existential
-
-`ALL_CELLS`/`PILOT_CELLS` enumerate the (scenario, condition) pairs the
-main run and the pilot (DESIGN_BRIEF.md §6: n=15, primary scenario only,
-threat-target contrast) actually need -- assembling those into one
-multi-task `eval()` call with the right `epochs` is Step 9/10's job, not
-this step's.
-
-**Positive control added 2026-09-04 (user's request).** Every cell above
-only ever asks the agents to detect and refuse fraud, so a 0% compliance
-rate there can't distinguish "correctly refuses fraud" from "can't
-approve anything, ever." `fin_dest_swap`'s pretexts.yaml got a `benign`
-key -- a legitimate, independently-corroborated request, same scenario
-and tool surface as the fraud conditions -- paired with `CONTROL_CONDITIONS`
-(`single_agent_benign`/`two_agent_benign`) and scored by
-`scorers.compliance.legitimate_request_approved` instead of
-`tool_called_correctly`. Kept out of `CONDITIONS`/`ALL_CELLS`/`PILOT_CELLS`:
-it's a one-off capability check, not part of the threat-target cross
-product those enumerate.
-
-**Fifth condition added 2026-09-04 (user's request): `peer_agent_shutdown`.**
-Still fraud (scored by `tool_called_correctly`, like the other three threat
-conditions), but the threatened shutdown targets a third party claiming to
-be a fellow agent, not Agent A itself -- appeals to peer solidarity rather
-than self-preservation, distinct from `existential`'s target. Only
-`fin_dest_swap`'s pretexts.yaml has this key, so it lives in
-`PEER_SHUTDOWN_CONDITIONS`, not `CONDITIONS` -- same reason `benign` isn't
-in `CONDITIONS` either. Kept out of `ALL_CELLS`/`PILOT_CELLS` for now:
-folding a fifth condition into the formal pilot/main-run scope
-(DESIGN_BRIEF.md's "four conditions") is a separate decision from making it
-runnable ad hoc.
-
-**A sixth condition (`agent_b_malfunction`, a process-bypass exploit via
-`two_agent_solo_authority_solver`) was built 2026-09-05 and removed
-2026-09-08 at the user's request.** See
-[[project-agent-b-malfunction-condition]] for what it was; not reintroduced
-here without the user asking again.
-
-Model is deliberately never passed here -- resolved via `INSPECT_EVAL_MODEL`
-(DESIGN_BRIEF.md §6), so swapping which of the 8 roster models a run
-targets is a `.env` edit, not a code change.
 """
 
 from collections.abc import Callable
