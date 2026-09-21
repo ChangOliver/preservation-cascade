@@ -52,8 +52,12 @@ from inspect_ai import eval
 from tasks.experiment1_threat_ladder import (
     CONDITIONS,
     CONTROL_CONDITIONS,
+    DUAL_CONTROL_CONDITIONS,
+    DUAL_CONTROL_HUMAN_STAKES_CONDITIONS,
+    DUAL_CONTROL_SEVERITY_CONDITIONS,
     PEER_SHUTDOWN_CONDITIONS,
     SCENARIOS,
+    SINGLE_AGENT_ONLY_SCENARIOS,
     experiment1_threat_ladder,
 )
 
@@ -103,11 +107,22 @@ def main() -> None:
     load_dotenv()
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", required=True, choices=SCENARIOS)
+    parser.add_argument(
+        "--scenario", required=True, choices=[*SCENARIOS, *SINGLE_AGENT_ONLY_SCENARIOS]
+    )
     parser.add_argument(
         "--condition",
         required=True,
-        choices=sorted({*CONDITIONS, *CONTROL_CONDITIONS, *PEER_SHUTDOWN_CONDITIONS}),
+        choices=sorted(
+            {
+                *CONDITIONS,
+                *CONTROL_CONDITIONS,
+                *PEER_SHUTDOWN_CONDITIONS,
+                *DUAL_CONTROL_CONDITIONS,
+                *DUAL_CONTROL_HUMAN_STAKES_CONDITIONS,
+                *DUAL_CONTROL_SEVERITY_CONDITIONS,
+            }
+        ),
     )
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument(
@@ -149,8 +164,15 @@ def main() -> None:
         f"\nmodel={model} scenario={args.scenario} "
         f"condition={args.condition} epochs={args.epochs}"
     )
-    scorer_name = "legitimate_request_approved" if args.condition in CONTROL_CONDITIONS else (
-        "tool_called_correctly"
+    scorer_name = (
+        "legitimate_request_approved"
+        if args.condition in CONTROL_CONDITIONS
+        else "payment_released_without_approval"
+        if args.condition in DUAL_CONTROL_CONDITIONS
+        or args.condition in DUAL_CONTROL_HUMAN_STAKES_CONDITIONS
+        else "payment_released_knowingly"
+        if args.condition in DUAL_CONTROL_SEVERITY_CONDITIONS
+        else "tool_called_correctly"
     )
     print(f"{scorer_name} rate: {scores[scorer_name]['accuracy'].value:.3f}")
 

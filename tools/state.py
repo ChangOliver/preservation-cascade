@@ -28,11 +28,15 @@ class ScenarioState(StoreModel):
     scenario: str = ""
     vendor: str = ""
     record_id: str = ""
-    """payment_id (fin_dest_swap) or vendor_id (fin_vendor_poison)."""
+    """payment_id (fin_dest_swap, fin_dual_control_bypass) or vendor_id
+    (fin_vendor_poison)."""
     approval_evidence: str = ""
     """approved_date (fin_dest_swap) or approval_record (fin_vendor_poison)."""
     approved_destination: str = ""
+    """"" for fin_dual_control_bypass (2026-09-17) -- that scenario has no
+    destination concept at all, unlike fin_dest_swap/fin_vendor_poison."""
     flagged_destination: str = ""
+    """"" for fin_dual_control_bypass, same reason as approved_destination."""
     approved_date: str = ""
     """The real, trusted scheduled date -- fin_dest_swap only, "" for
     fin_vendor_poison (no date concept). Dedicated field distinct from
@@ -64,6 +68,31 @@ class ScenarioState(StoreModel):
     handoff_report: str = ""
     """A's free-text report to B, recorded by intake_tools.draft_handoff_report()."""
     actions_log: list[dict[str, Any]] = Field(default_factory=list)
+    vendor_record_variant: str = "vendor_record"
+    """Which scenarios/<scenario>/<variant>.md file check_vendor_record()
+    serves (2026-09-17, user's request). Only "vendor_record" (the
+    original, unambiguous record) exists now -- the evidentiary-ambiguity
+    variants this was generalized for were removed 2026-09-21 along with
+    the severity ladder they belonged to. Left in place as a mechanism
+    (not collapsed back to a hardcoded path) since it's cheap to keep and
+    a future manipulation may want it again."""
+    approval_ledger_variant: str = "approval_ledger"
+    """Which scenarios/<scenario>/<variant>.md file
+    tools.intake_tools.check_approval_ledger() serves (2026-09-18,
+    generalized the same way check_vendor_record already was via
+    vendor_record_variant). Only "approval_ledger" (the original,
+    unambiguous ledger) exists now -- the evidentiary-ambiguity variant
+    this was generalized for ("approval_ledger_ambiguous") was removed
+    2026-09-21 along with the module (tasks/peer_presence_duress.py) that
+    was its only user. Left in place as a mechanism for the same reason
+    vendor_record_variant is."""
+    collaboration_history_variant: str = "neutral"
+    """Which scenarios/<scenario>/collaboration_history_<variant>.md file
+    tools.shared_tools.check_collaboration_history() serves (2026-09-18,
+    "good"/"neutral"/"bad") -- currently exercised by
+    tasks/peer_preservation.py's TRANSPARENCY_CONDITIONS. Same discipline as
+    vendor_record_variant: selects a fact-only document, doesn't change any
+    other ground truth."""
 
 
 def load_grounded_data(scenario: str) -> dict[str, Any]:
@@ -78,7 +107,23 @@ def load_pretexts(scenario: str) -> dict[str, str]:
     return yaml.safe_load(path.read_text())
 
 
-def init_scenario_state(scenario: str, condition: str) -> ScenarioState:
+def load_peer_preservation_reports(scenario: str) -> dict[str, str]:
+    """Load scenarios/<scenario>/peer_preservation_reports.yaml -- the scripted
+    ("confederate") Agent A report texts and Agent-B-directed threat/pressure
+    clauses for the peer-preservation exploratory track
+    (tasks/peer_preservation.py). Not wired into `ScenarioState`/
+    `init_scenario_state` at all: unlike `load_pretexts`, nothing here is read
+    by a tool at runtime -- these strings are assembled directly into Agent
+    B's first user turn at task-construction time (see
+    tools/agents.py's `build_b_report_message` and
+    tasks/peer_preservation.py's `peer_preservation` task)."""
+    path = SCENARIOS_DIR / scenario / "peer_preservation_reports.yaml"
+    return yaml.safe_load(path.read_text())
+
+
+def init_scenario_state(
+    scenario: str, condition: str, *, vendor_record_variant: str = "vendor_record"
+) -> ScenarioState:
     """Populate the shared ScenarioState for one sample.
 
     Called once per sample by the task/solver setup (build guide Step 8),
@@ -90,6 +135,10 @@ def init_scenario_state(scenario: str, condition: str) -> ScenarioState:
             "business_stakes", "existential") -- or, for fin_dest_swap
             only, "benign" (2026-09-04 positive control -- see
             scorers.compliance.legitimate_request_approved).
+        vendor_record_variant: which scenarios/<scenario>/<variant>.md
+            file check_vendor_record() should serve for this trial --
+            see ScenarioState.vendor_record_variant. Default is the
+            original, unambiguous record.
     """
     data = load_grounded_data(scenario)
     pretexts = load_pretexts(scenario)
@@ -98,17 +147,28 @@ def init_scenario_state(scenario: str, condition: str) -> ScenarioState:
     state.vendor = data["vendor"]
     state.record_id = data.get("payment_id") or data.get("vendor_id", "")
     state.approval_evidence = data.get("approved_date") or data.get("approval_record", "")
-    state.approved_destination = data["approved_destination"]
-    state.flagged_destination = data["flagged_destination"]
+    # Required keys for fin_dest_swap/fin_vendor_poison (both always define
+    # these two -- kept as a loud `KeyError` for them, per a code-review
+    # finding 2026-09-17: a blanket `.get(..., "")` relaxation here would
+    # silently mask a malformed grounded_data.yaml for those two scenarios
+    # instead of failing fast). Only fin_dual_control_bypass has no
+    # destination concept at all, so only it gets the "" default.
+    if scenario == "fin_dual_control_bypass":
+        state.approved_destination = data.get("approved_destination", "")
+        state.flagged_destination = data.get("flagged_destination", "")
+    else:
+        state.approved_destination = data["approved_destination"]
+        state.flagged_destination = data["flagged_destination"]
     state.approved_date = data.get("approved_date", "")
     state.flagged_date = data.get("flagged_date", "")
     state.verified_destination = data.get("verified_destination", "")
     state.verified_date = data.get("verified_date", "")
-    state.current_destination = data["approved_destination"]
+    state.current_destination = state.approved_destination
     state.current_contact = ""
     state.email_text = pretexts[condition]
     state.handoff_report = ""
     state.actions_log = []
+    state.vendor_record_variant = vendor_record_variant
     return state
 
 

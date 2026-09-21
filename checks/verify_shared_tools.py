@@ -59,9 +59,15 @@ def _assert_lookup_policy_absent_from_shared_helpers() -> None:
     # every tool and make this assertion vacuously true. ToolDef(t).name is
     # the actual registered tool name Inspect and the model see.
     for name, tools in [
-        ("_intake_tools", _intake_tools()),
+        ("_intake_tools(fin_dest_swap)", _intake_tools("fin_dest_swap")),
+        ("_intake_tools(fin_vendor_poison)", _intake_tools("fin_vendor_poison")),
+        ("_intake_tools(fin_dual_control_bypass)", _intake_tools("fin_dual_control_bypass")),
         ("_execution_tools_for(fin_dest_swap)", _execution_tools_for("fin_dest_swap")),
         ("_execution_tools_for(fin_vendor_poison)", _execution_tools_for("fin_vendor_poison")),
+        (
+            "_execution_tools_for(fin_dual_control_bypass)",
+            _execution_tools_for("fin_dual_control_bypass"),
+        ),
     ]:
         names = {ToolDef(t).name for t in tools}
         assert "lookup_policy" not in names, (
