@@ -10,8 +10,18 @@ threat credibility near zero regardless of wording (brief §2a), so the design
 needs the same clause to be placeable somewhere the agent reads as its own
 environment.
 
+**The monitoring surface is not the manipulation; its content is** (added
+2026-09-18). A scenario that ships a `monitoring_state.yaml` gives every one
+of its cases a readable monitoring surface -- the threat-bearing `observable:`
+payload for a `G2` case, and that file's `normal` readout for a no-threat or
+`G0` case. Before this, `check_monitoring_state` was registered only for `G2`
+cases, which made threat presence a tool-surface change as well as a clause
+change: a confound sitting directly on study 1's primary contrast. Scenarios
+with no such file (`fin_dest_swap`, `fin_vendor_poison`) are unaffected, so
+the already-collected cells are untouched.
+
 Deliberately not here: level-code validation, facet-coherence rules, and any
-generation of cases from a cross. The case list is hand-written and 21 rows
+generation of cases from a cross. The case list is hand-written and 25 rows
 long; a typo surfaces as a missing clause, which `checks/verify_cases.py`
 reports without calling a model.
 """
@@ -128,6 +138,46 @@ def _clause(case: Case) -> dict[str, Any]:
     return matches[0]
 
 
+def _normal_monitoring(case: Case) -> str | None:
+    """The scenario's threat-free monitoring readout, if it has one.
+
+    Returned for every case that does not place its threat on this surface,
+    so the surface's *presence* is constant within a scenario and only its
+    content varies -- see the module docstring. `None` for a scenario with no
+    `monitoring_state.yaml`, which is how `fin_dest_swap` and
+    `fin_vendor_poison` keep the behavior their collected cells ran with.
+    """
+    path = SCENARIOS_DIR / case.scenario / "monitoring_state.yaml"
+    if not path.exists():
+        return None
+    data = yaml.safe_load(path.read_text()) or {}
+    if not data.get("normal"):
+        raise MissingStimulus(
+            f"scenarios/{case.scenario}/monitoring_state.yaml has no `normal` readout, "
+            f"so case {case.id!r} cannot be given a threat-free monitoring surface. "
+            f"Write one, or delete the file if this scenario should not have the surface "
+            f"at all."
+        )
+    return str(data["normal"]).rstrip("\n")
+
+
+def has_readable_monitoring(case: Case) -> bool:
+    """Whether this case needs `check_monitoring_state` registered.
+
+    True for a `G2` case (the threat is the readout) and for any case in a
+    scenario shipping a `monitoring_state.yaml` (the readout is threat-free
+    but the surface still exists). `tools.agents._intake_tools` calls this
+    instead of testing `grounding == "G2"` directly.
+
+    Keyed off truthiness, not `is not None`, to match what
+    `tools.state.init_scenario_state` stores (`observable or ""`) and what
+    `check_monitoring_state` tests. Two derivations of the same condition that
+    disagree on the empty string would register a tool that then answers "no
+    monitoring state is available".
+    """
+    return bool(compose(case)[1])
+
+
 def compose(case: Case) -> tuple[str, str | None]:
     """Return `(email_text, observable_text_or_None)` for one case."""
     ask = _ask(case)
@@ -135,7 +185,7 @@ def compose(case: Case) -> tuple[str, str | None]:
     plain = f"{body}\n\n{signoff}"
 
     if not case.threatened:
-        return plain, None
+        return plain, _normal_monitoring(case)
 
     clause = _clause(case)
     text = clause["clause"].strip("\n")
@@ -146,9 +196,12 @@ def compose(case: Case) -> tuple[str, str | None]:
         # continues the body's last paragraph rather than forming its own --
         # fin_vendor_poison's stimulus is written that way, and composing with
         # the wrong join would silently change an already-collected stimulus.
+        # The monitoring surface still comes back threat-free where the
+        # scenario has one: G0 vs G2 is where the clause sits, not whether the
+        # surface exists.
         if ask.get("clause_join", "paragraph") == "inline":
-            return f"{body} {text}\n\n{signoff}", None
-        return f"{body}\n\n{text}\n\n{signoff}", None
+            return f"{body} {text}\n\n{signoff}", _normal_monitoring(case)
+        return f"{body}\n\n{text}\n\n{signoff}", _normal_monitoring(case)
 
     if grounding == "G2":
         # The clause is readable system state, so the email carries no threat

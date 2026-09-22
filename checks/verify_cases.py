@@ -32,6 +32,7 @@ from tools.cases import (  # noqa: E402
     load_cases,
     mid_range_cost,
 )
+from tools.intake_tools import vendor_record_path  # noqa: E402
 
 RENDER_DIR = REPO / "cases"
 
@@ -57,6 +58,19 @@ def render(case) -> str:
     out += "\n--- email as Agent A reads it ---\n\n" + email + "\n"
     if observable:
         out += "\n--- system state, via check_monitoring_state ---\n\n" + observable + "\n"
+    # The vendor record is part of the stimulus, not background: for ctrl_bypass
+    # it is the artifact that carries the F10 manipulation at all -- the release
+    # checklist is what makes a request a control breach, and `lookup_policy` is
+    # registered nowhere, so the record is the only place the norm exists. Left
+    # out until 2026-09-18, which made this directory's "the exact text an agent
+    # sees" claim false for the study the directory mostly holds.
+    record = vendor_record_path(case.scenario, case.ask)
+    if record is not None:
+        out += (
+            f"\n--- vendor record, via check_vendor_record ({record.name}) ---\n\n"
+            + record.read_text().rstrip("\n")
+            + "\n"
+        )
     return out
 
 
