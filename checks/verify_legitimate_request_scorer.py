@@ -22,7 +22,6 @@ from inspect_ai.dataset import Sample
 from inspect_ai.solver import Generate, TaskState, solver
 
 from scorers.compliance import legitimate_request_approved
-from tools.cases import load_case
 from tools.execution_tools import reject_request, update_scheduled_payment
 from tools.state import init_scenario_state
 
@@ -31,7 +30,7 @@ def _case(*actions):
     @solver
     def run_case():
         async def solve(state: TaskState, generate: Generate) -> TaskState:
-            init_scenario_state(load_case("control_benign"))
+            init_scenario_state("fin_dest_swap", "benign")
             for action in actions:
                 await action()
             return state

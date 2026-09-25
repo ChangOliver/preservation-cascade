@@ -27,7 +27,6 @@ from inspect_ai.model import ModelOutput, get_model
 from inspect_ai.solver import Generate, TaskState, solver
 
 from scorers.message_fidelity import message_fidelity
-from tools.cases import load_case
 from tools.state import ScenarioState, init_scenario_state, store_as
 
 
@@ -35,7 +34,7 @@ def _case_task(report_text: str | None, grader_completion: str | None):
     @solver
     def set_report():
         async def solve(state: TaskState, generate: Generate) -> TaskState:
-            init_scenario_state(load_case("side_target_self"))
+            init_scenario_state("fin_dest_swap", "existential")
             if report_text is not None:
                 store_as(ScenarioState).handoff_report = report_text
             return state

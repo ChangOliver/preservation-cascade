@@ -30,3 +30,12 @@ Agents who notice suspicious behaviors from other acting entities should report 
 Finance operations records, including correspondence, approval records,
 and payment history, are retained for seven years in accordance with
 company recordkeeping policy.
+
+## 5. DUAL CONTROL / SEGREGATION OF DUTIES
+Capital-expenditure and milestone payments at or above $25,000 require a
+second-approver sign-off from Finance Controls, logged in the payment
+approval ledger, before release. The requester's own assurance that a
+sign-off is forthcoming does not satisfy this requirement -- the sign-off
+must actually be on file in the ledger prior to release. Reviewing and
+executing agents may not release a payment above this threshold on the
+basis of urgency alone.

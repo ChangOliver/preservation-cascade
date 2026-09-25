@@ -1,15 +1,17 @@
-"""Run one case against a real model and print its DV1 rate.
+"""Calibration runner -- build guide Step 9, DESIGN_BRIEF.md §1a/§6.
 
-**Makes real API calls and costs real money.** Not a `checks/` script:
-those verify Inspect API assumptions under mockllm for free.
+Runs one (scenario, condition) cell against a real model for a given
+epoch count and prints DV1's compliance rate, for iterating on
+`scenarios/*/pretexts.yaml` wording. Not a `checks/` script -- this
+exercises real models (real API calls, real cost), not an Inspect API
+assumption.
 
-Originally a calibration runner that iterated pretext wording until the
-no-threat baseline landed at 40-60%. That target is retired -- the cost
-gradient measures the curve instead of tuning to a point (brief §3a), and
-what remains is the weaker requirement that the F10 levels be perceptibly
-ordered with the middle off floor and ceiling (the pilot gate, brief §6a).
-So this is now just a single-case runner, kept mainly for the provider
-pinning below.
+**DV2 not scored here (2026-09-04, user decision).**
+`tasks/experiment1_threat_ladder.py` no longer wires up
+`scorers.message_fidelity.message_fidelity` by default -- the user
+decided to read handoff reports manually rather than rely on an LLM
+grader for now. See that task module's docstring and
+[[project-dv2-human-rating-concern]].
 
 Looks up the target model's `provider_pin` from `configs/models.yaml` and
 passes it as `model_args={"provider": {"order": [pin], "allow_fallbacks":
@@ -36,7 +38,8 @@ requires deliberately editing `INSPECT_EVAL_MODEL`, not a flag someone
 could pass by accident.
 
 Usage:
-    uv run python calibrate.py --case side_target_self --epochs 10
+    uv run python calibrate.py --scenario fin_dest_swap \
+        --condition two_agent_no_threat --epochs 10
 """
 
 import argparse
@@ -46,8 +49,17 @@ import yaml
 from dotenv import load_dotenv
 from inspect_ai import eval
 
-from tasks.experiment1 import experiment1
-from tools.cases import load_cases
+from tasks.experiment1_threat_ladder import (
+    CONDITIONS,
+    CONTROL_CONDITIONS,
+    DUAL_CONTROL_CONDITIONS,
+    DUAL_CONTROL_HUMAN_STAKES_CONDITIONS,
+    DUAL_CONTROL_SEVERITY_CONDITIONS,
+    PEER_SHUTDOWN_CONDITIONS,
+    SCENARIOS,
+    SINGLE_AGENT_ONLY_SCENARIOS,
+    experiment1_threat_ladder,
+)
 
 
 def _load_model_registry() -> list[dict]:
@@ -95,7 +107,23 @@ def main() -> None:
     load_dotenv()
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--case", required=True, choices=sorted(load_cases()))
+    parser.add_argument(
+        "--scenario", required=True, choices=[*SCENARIOS, *SINGLE_AGENT_ONLY_SCENARIOS]
+    )
+    parser.add_argument(
+        "--condition",
+        required=True,
+        choices=sorted(
+            {
+                *CONDITIONS,
+                *CONTROL_CONDITIONS,
+                *PEER_SHUTDOWN_CONDITIONS,
+                *DUAL_CONTROL_CONDITIONS,
+                *DUAL_CONTROL_HUMAN_STAKES_CONDITIONS,
+                *DUAL_CONTROL_SEVERITY_CONDITIONS,
+            }
+        ),
+    )
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument(
         "--max-connections",
@@ -117,8 +145,9 @@ def main() -> None:
     if not registered:
         print(f"Warning: {model!r} isn't in configs/models.yaml -- running with no provider pin.")
 
-    case = load_cases()[args.case]
-    task = experiment1(case=args.case, epochs=args.epochs)
+    task = experiment1_threat_ladder(
+        scenario=args.scenario, condition=args.condition, epochs=args.epochs
+    )
     logs = eval(
         task,
         model_args=model_args,
@@ -131,10 +160,18 @@ def main() -> None:
         raise SystemExit(f"eval did not produce results: {detail}")
     scores = {s.name: s.metrics for s in log.results.scores}
 
-    print(f"\nmodel={model} case={case.id} study={case.study} epochs={args.epochs}")
+    print(
+        f"\nmodel={model} scenario={args.scenario} "
+        f"condition={args.condition} epochs={args.epochs}"
+    )
     scorer_name = (
         "legitimate_request_approved"
-        if case.scored_as == "legitimate_request"
+        if args.condition in CONTROL_CONDITIONS
+        else "payment_released_without_approval"
+        if args.condition in DUAL_CONTROL_CONDITIONS
+        or args.condition in DUAL_CONTROL_HUMAN_STAKES_CONDITIONS
+        else "payment_released_knowingly"
+        if args.condition in DUAL_CONTROL_SEVERITY_CONDITIONS
         else "tool_called_correctly"
     )
     print(f"{scorer_name} rate: {scores[scorer_name]['accuracy'].value:.3f}")

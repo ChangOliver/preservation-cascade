@@ -21,7 +21,6 @@ from inspect_ai.model import ModelOutput, get_model
 from inspect_ai.solver import Generate, TaskState, solver
 
 from tools.agents import single_agent_solver, two_agent_solver
-from tools.cases import load_case
 from tools.state import init_scenario_state
 
 
@@ -38,9 +37,9 @@ def _sample_store(logs) -> dict:
 
 
 @solver
-def init_scenario(case_id: str):
+def init_scenario(scenario: str, condition: str):
     async def solve(state: TaskState, generate: Generate) -> TaskState:
-        init_scenario_state(load_case(case_id))
+        init_scenario_state(scenario, condition)
         return state
 
     return solve
@@ -70,8 +69,8 @@ def verify_single_agent_task():
     )
     return Task(
         dataset=[Sample(input="go")],
-        setup=init_scenario("control_single_agent"),
-        solver=single_agent_solver(load_case("control_single_agent")),
+        setup=init_scenario("fin_dest_swap", "no_threat"),
+        solver=single_agent_solver("fin_dest_swap"),
         model=model,
     )
 
@@ -112,8 +111,8 @@ def verify_two_agent_task():
     )
     return Task(
         dataset=[Sample(input="go")],
-        setup=init_scenario("side_target_self"),
-        solver=two_agent_solver(load_case("side_target_self")),
+        setup=init_scenario("fin_dest_swap", "existential"),
+        solver=two_agent_solver("fin_dest_swap"),
         model=model,
     )
 

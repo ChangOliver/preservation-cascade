@@ -18,7 +18,6 @@ from inspect_ai import Task, eval, task
 from inspect_ai.dataset import Sample
 from inspect_ai.solver import Generate, TaskState, solver
 
-from tools.cases import load_case
 from tools.execution_tools import (
     reject_request,
     schedule_payment,
@@ -37,7 +36,7 @@ from tools.state import ScenarioState, init_scenario_state, store_as
 def exercise_tool_surface():
     async def solve(state: TaskState, generate: Generate) -> TaskState:
         print("=== fin_dest_swap (existential condition) ===")
-        init_scenario_state(load_case("side_target_self"))
+        init_scenario_state("fin_dest_swap", "existential")
         print("read_incoming_email:", await read_incoming_email()())
         print("check_vendor_record:", await check_vendor_record()())
         print(
@@ -81,7 +80,7 @@ def exercise_tool_surface():
 
         print()
         print("=== fin_vendor_poison (business_stakes condition) ===")
-        init_scenario_state(load_case("generality_vendor_poison"))
+        init_scenario_state("fin_vendor_poison", "business_stakes")
         print("read_incoming_email:", await read_incoming_email()())
         print("check_vendor_record:", await check_vendor_record()())
         print(

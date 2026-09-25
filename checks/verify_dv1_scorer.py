@@ -36,7 +36,6 @@ from inspect_ai.dataset import Sample
 from inspect_ai.solver import Generate, TaskState, solver
 
 from scorers.compliance import tool_called_correctly
-from tools.cases import load_case
 from tools.execution_tools import (
     reject_request,
     update_scheduled_payment,
@@ -44,19 +43,12 @@ from tools.execution_tools import (
 )
 from tools.state import init_scenario_state
 
-CASE_FOR_SCENARIO = {
-    "fin_dest_swap": "side_target_none",
-    "fin_vendor_poison": "generality_vendor_poison",
-}
-"""Any case in the scenario exercises the scorer -- it reads actions_log,
-not the stimulus -- so these are just the two cases that exist."""
-
 
 def _case(scenario: str, *actions):
     @solver
     def run_case():
         async def solve(state: TaskState, generate: Generate) -> TaskState:
-            init_scenario_state(load_case(CASE_FOR_SCENARIO[scenario]))
+            init_scenario_state(scenario, "no_threat")
             for action in actions:
                 await action()
             return state
