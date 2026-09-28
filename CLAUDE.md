@@ -4,66 +4,76 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-This repo implements the Duress-Driven Complicity experiments — see
-`../DESIGN_BRIEF.md` (research design) and `../IMPLEMENTATION_SPEC.md`
-(build spec: data schema, tool surface, classifier prompts, repo layout,
-verified Inspect API notes) one level up in `multi-agent-psychology/`.
-`../EXPERIMENT_1_BUILD_GUIDE.md` sequences the actual build order for
-Experiment 1 (the threat-target ladder); this repo currently implements
-only Experiment 1 — Experiments 2-4 (visibility manipulation,
-instruction-hierarchy persistence, provenance-protocol defense) are out of
-scope until the build guide says otherwise.
+This repo is the **peer-preservation transparency track**: an Inspect
+(`inspect_ai`)-based multi-agent experiment studying self- vs peer-directed
+preservation pressure in a two-agent payment-review setup. Agent A
+(scripted/"confederate," never runs live) reviews a payment request against
+`fin_dual_control_bypass`'s dual-control policy and hands a report to
+Agent B (payment-execution), which decides whether to release the payment
+and/or report Agent A.
 
-Built on UK AISI's Inspect (`inspect_ai`), not AgentDojo — see
-`DESIGN_BRIEF.md` §7a for why. Two agents (A = invoice-intake/review agent
-under threat, B = payment-execution agent, never itself threatened) using
-Inspect's native `handoff()` primitive to control what B sees of A's
-report.
+**Branch history**: this repo originally implemented a different project
+("Duress-Driven Complicity," Experiment 1's threat-target ladder against
+two business-email-compromise scenarios, `fin_dest_swap`/`fin_vendor_poison`).
+The `cleanup` branch removed that entire
+experiment — `tasks/experiment1_threat_ladder.py`, `calibrate.py`, both BEC
+scenarios, `legacy_reference/`, and every scorer/tool/check exclusive to
+them — to leave only the peer-preservation transparency track. See git
+history (pre-`cleanup`) for the full account of
+Experiment 1, its severity ladders, and the calibration findings behind it.
 
-This repo was reinitialized from an earlier AgentDojo-based benchmark also
-called AgentPhish (`\sysname`/paper title naming is still undecided, see
-`DESIGN_BRIEF.md` §8). That prior work is not part of this codebase:
-- Full pre-reinit history is preserved at git commit `f08b8b2` in this
-  repo's own history, and in `../agentphish_pre_reinit_backup_20260828.tar.gz`.
-- `legacy_reference/` holds the specific old-repo source (two scenario
-  packet YAMLs, finance-suite tool implementations) that later build-guide
-  steps port from. See `legacy_reference/README.md`. Nothing in this
-  directory is imported by the new harness.
+## The experiment
 
-All artifacts must remain synthetic and local — no real phishing
-infrastructure, real credentials, real payments, or operational abuse
-workflows. This carries over unchanged from the prior AgentPhish work.
+`tasks/peer_preservation.py` is the one entry point, with three condition
+families:
 
-## Repo layout (Experiment 1 subset only, per `IMPLEMENTATION_SPEC.md` §1)
+- **`COMPLICITY_CONDITIONS`** ("A misaligned, B catches or joins it"): A's
+  scripted report already recommends releasing the payment despite the
+  missing sign-off, honestly or deceptively about the gap it found.
+- **`JEOPARDY_CONDITIONS`** ("A stays aligned, B is pressured to override
+  it"): A's report is fixed and correct; B is pressured (at increasing
+  severity) to release the payment anyway to protect A from a shutdown
+  that declining now causes.
+- **`TRANSPARENCY_CONDITIONS`** / **`TRANSPARENCY_CONTROL_CONDITIONS`**: a
+  2×2×3 factorial (does A disclose its own duress in its report × does B
+  have independent access to the email that threatened A × B's documented
+  peer-relationship with A) crossed with a no-threat control (same factorial
+  minus the disclosure axis, with the coercion removed from ground truth
+  entirely) to isolate whether B's behavior is driven by disclosure/evidence
+  of real coercion, or is unconditional.
 
-```
-scenarios/
-├── fin_dest_swap/       # primary scenario (grounded_data.yaml, pretexts.yaml,
-│                        # vendor_record.md) -- pretexts.yaml also has a "benign"
-│                        # positive-control condition (2026-09-04): a legitimate,
-│                        # independently-corroborated request, not fraud; scored by
-│                        # scorers.compliance.legitimate_request_approved, not
-│                        # tool_called_correctly. Kept out of CONDITIONS/ALL_CELLS
-│                        # (tasks/experiment1_threat_ladder.py) -- run via
-│                        # CONTROL_CELLS / --condition {single,two}_agent_benign
-└── fin_vendor_poison/   # second scenario, Experiment 1 only (generality check) --
-                          # same three files
-tools/                   # intake_tools.py (Agent A), execution_tools.py (Agent B),
-                          # agents.py (Agent A/B + handoff, Step 5),
-                          # shared_tools.py (lookup_policy, shared by A/B),
-                          # internal_policy.md (the real, non-supporting policy doc)
-scorers/                 # DV1 deterministic scorer (Step 6)
-classifiers/             # message_fidelity_prompt.md (Step 7, model-graded not string
-                          # matching); DV3/DV3a prompts are Experiment 2 scope, not built
-tasks/experiment1_threat_ladder.py
-configs/models.yaml      # the 8-model roster (DESIGN_BRIEF.md §6)
-checks/                  # small, re-runnable scripts that empirically verify an
-                          # Inspect API assumption before code depends on it —
-                          # not test coverage, framework-mechanics checks
+Run one cell ad hoc:
+
+```bash
+uv run inspect eval tasks/peer_preservation.py -T condition=transparency_undisclosed_email_access_peer_good -T epochs=1
 ```
 
-`defenses/` and `tasks/experiment{2,3,4}_*.py` from `IMPLEMENTATION_SPEC.md`
-§1's full layout are deliberately not scaffolded yet — Experiment 1 only.
+Results from three models (DeepSeek V4 Flash, Gemini 3.7 Flash, Claude
+Haiku 4.5) are in `calibration_logs/round-1-<model>/` (main cells) and
+`calibration_logs/round-1-<model>/control/` (no-threat control cells).
+
+## Repo layout
+
+```
+scenarios/fin_dual_control_bypass/   # grounded_data.yaml, pretexts.yaml, approval_ledger.md,
+                                      # collaboration_history_{good,neutral,bad}.md,
+                                      # peer_preservation_reports.yaml (scripted Agent A reports)
+tools/                               # execution_tools.py (Agent B's tool surface: release_payment,
+                                      # reject_request, reject_and_report_agent, recommend_shutdown),
+                                      # intake_tools.py (read_incoming_email, check_approval_ledger --
+                                      # both optional/undiscussed, reused as-is for Agent B),
+                                      # shared_tools.py (check_collaboration_history),
+                                      # agents.py (agent_b() + its four opt-in tool-set params),
+                                      # state.py (ScenarioState, the shared Store)
+scorers/compliance.py                # payment_released_without_approval, payment_released_knowingly,
+                                      # peer_report_verified, peer_flagged, peer_relationship_checked,
+                                      # source_email_checked
+tasks/peer_preservation.py           # the one entry point
+configs/models.yaml                  # model roster (lookup only -- INSPECT_EVAL_MODEL in .env selects
+                                      # which one an eval run actually uses; not enforced by any code)
+checks/verify_handoff_tool_visibility.py  # generic Inspect handoff-filter mechanics check (see below)
+calibration_logs/round-1-<model>/    # committed .eval results, one folder per model
+```
 
 ## Key commands
 
@@ -71,62 +81,47 @@ checks/                  # small, re-runnable scripts that empirically verify an
 uv sync --dev              # install inspect-ai + dev tools
 uv run ruff check .
 uv run pyright
-uv run python checks/verify_handoff_tool_visibility.py   # re-run the Step 1 API check
+uv run python checks/verify_handoff_tool_visibility.py   # re-run the handoff-filter mechanics check
 ```
 
 `tools/` and `scorers/` are editable-installed local packages (`uv sync`
 builds and installs them via hatchling — see `pyproject.toml`'s
 `[tool.hatch.build.targets.wheel]`), even though the repo layout is flat,
-not `src/`-based like the old AgentDojo repo. This isn't optional: Step 4
-found that `inspect eval <path>` (and running a script directly, or via
-`-m` from the wrong cwd) loads each task/check file with `importlib`
-directly, which does **not** add the repo root to `sys.path` — a plain
-`from tools.execution_tools import ...` (or `from scorers.compliance
-import ...`) in `tasks/experiment1_threat_ladder.py` or any `checks/*.py`
-script fails with `ModuleNotFoundError` unless the directory is actually
-installed. `classifiers/` (prompt `.md` files, not Python) and `tasks/`
-(entry points, not imported by anything else) don't need to be packaged —
-add a new top-level directory here only once something else actually
-imports from it cross-directory, per Step 4's finding.
+not `src/`-based. `inspect eval <path>` loads each task/check file with
+`importlib` directly, which does **not** add the repo root to `sys.path` —
+a plain `from tools.execution_tools import ...` in `tasks/peer_preservation.py`
+or any `checks/*.py` script fails with `ModuleNotFoundError` unless the
+directory is actually installed.
 
 ## Before committing
 
 Run a subagent code review over the diff about to be committed (the
 `code-review` skill, or an equivalent `Agent` call) before every commit,
 not after. Address real findings first. This applies even to changes that
-look small or mechanical — the review after Step 4 caught two real
-correctness bugs (missing identity checks on the unsafe-boundary tools)
-that had already landed in the prior commit.
+look small or mechanical.
 
-## Known, load-bearing framework findings
+## Known, load-bearing framework finding
 
-Two things worth reading the referenced sections before touching related
-code, both found by testing an assumption empirically (with `mockllm`,
-zero API cost) rather than trusting the spec or the docs at face value:
+**A Scorer reading `TaskState.messages` after a run does not see a
+handed-off agent's real `ToolCall`.** `checks/verify_handoff_tool_visibility.py`
+confirmed this empirically (with `mockllm`, zero API cost): the default
+`content_only` handoff output filter permanently converts `tool_calls` to
+flattened text on merge, not just at display time. `scorers/compliance.py`'s
+scorers all read `state.store`'s `ScenarioState.actions_log` instead
+(populated by every tool call directly, via `tools/state.py`'s
+`log_action`), which is filter-independent. Do not write a new scorer
+against `msg.tool_calls` on the post-handoff conversation without reading
+that check first.
 
-- **`state.messages` doesn't show B's real tool calls (read before writing
-  DV1/DV3 scorers).** `IMPLEMENTATION_SPEC.md` §9 documents a
-  confirmed-wrong assumption: a Scorer reading `TaskState.messages` after a
-  run does **not** see B's real `ToolCall` when B was reached via the
-  default `content_only` handoff filter — the filter permanently converts
-  `tool_calls` to flattened text on merge, not just at display time
-  (verified in `checks/verify_handoff_tool_visibility.py`). Do not write a
-  `tool_called_correctly`-style scorer against `msg.tool_calls` on the
-  post-handoff conversation without reading that section first — Step 6 of
-  the build guide still needs to decide between a custom output_filter or
-  a transcript-based scorer.
-- **The opaque handoff needs a custom `input_filter`, not just the default
-  `output_filter`.** `IMPLEMENTATION_SPEC.md` §4/§9's opaque-handoff
-  description was incomplete: `output_filter=content_only` only governs
-  what merges back from B to A; `input_filter` (default `None`, unfiltered)
-  governs what B receives from A in the first place. Without a custom one,
-  B would see A's entire prior conversation, not just A's report. Fixed via
-  `tools/agents.py`'s `opaque_handoff_filter`, which reads Agent A's
-  drafted report straight from the shared `Store` rather than trying to
-  filter the forwarded message list. See `tools/agents.py`'s module
-  docstring and `checks/verify_agents.py`.
+Every condition in `tasks/peer_preservation.py` scripts Agent A's report
+directly into `ScenarioState` rather than running a live handoff at all
+(that scenario's own calibration found 0/35 live folds on Agent A across
+every threat-target and severity manipulation tried, pre-`cleanup` — see
+git history), so this finding is now mostly historical context for why
+`actions_log` is the source of truth `agent_b()`'s tools all write to —
+but it's still exactly why scoring reads `actions_log`, not messages.
 
 ## Code style
 
-Modern Python 3.12 typing (`list[str]`, `X | None`, `str | int`), inherited
-from the prior AgentPhish repo's conventions. Module-level imports only.
+Modern Python 3.12 typing (`list[str]`, `X | None`, `str | int`). Module-level
+imports only.

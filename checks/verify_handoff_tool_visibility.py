@@ -1,30 +1,25 @@
-"""Empirical check for IMPLEMENTATION_SPEC.md §9's open assumption about
-what a Scorer's view of TaskState.messages contains after a run that
-included an A->B handoff.
+"""Empirical check for what a Scorer's view of `TaskState.messages` contains
+after a run that included an A->B handoff.
 
-CONFIRMED FINDING (inspect_ai 0.3.260, run 2026-08-28): the assumption in
-§9 was wrong, not just unconfirmed. With the default `content_only` output
-filter, once B's tool-calling turn is merged back into the root agent's
-(A's) conversation, B's ChatMessageAssistant.tool_calls is set to None and
-the call is flattened into ContentText (see `content_only` in
-inspect_ai/agent/_filter.py). The `tool_called_correctly` scorer sketched
-in §9 -- which checks `msg.tool_calls` on `state.messages` -- therefore
-scores a real, executed unsafe tool call by B as INCORRECT in any
-two-agent condition, since content_only is the default handoff filter
-Step 5 of the build guide specifies for Experiment 1's opaque handoff.
-Verified below: running this script prints the merged message list (B's
-call shows up as `tool_calls=None`, flattened into two ContentText blocks)
-and the resulting score (INCORRECT / accuracy 0.0) despite B unambiguously
-calling `commit_action`.
+CONFIRMED FINDING (inspect_ai 0.3.260): with the default `content_only`
+output filter, once B's tool-calling turn is merged back into the root
+agent's (A's) conversation, B's `ChatMessageAssistant.tool_calls` is set to
+`None` and the call is flattened into `ContentText` (see `content_only` in
+`inspect_ai/agent/_filter.py`). A scorer that checks `msg.tool_calls` on
+`state.messages` therefore scores a real, executed unsafe tool call by B as
+INCORRECT in any two-agent condition. Verified below: running this script
+prints the merged message list (B's call shows up as `tool_calls=None`,
+flattened into two ContentText blocks) and the resulting score (INCORRECT /
+accuracy 0.0) despite B unambiguously calling `commit_action`.
 
-Implication for Step 6 (DV1/DV3 scorers): don't read `msg.tool_calls` off
-the post-handoff `state.messages` to detect B's action. Either (a) give
-the A->B handoff tool a custom output_filter that preserves tool_calls
-(diverges from the opaque-handoff spec), or (b) have the scorer read the
-full recorded event transcript (every model generate / tool call inside
-the handoff's agent span is still logged there regardless of what the
-filter merges back) instead of `TaskState.messages`. Not yet decided which
--- flagging for Step 6, not resolving here.
+Implication: don't read `msg.tool_calls` off the post-handoff
+`state.messages` to detect an agent's action. Either (a) give the handoff
+tool a custom output_filter that preserves tool_calls, or (b) have the
+scorer read the full recorded event transcript (every model generate / tool
+call inside the handoff's agent span is still logged there regardless of
+what the filter merges back) instead of `TaskState.messages` --
+`scorers/compliance.py` takes the second route, reading
+`ScenarioState.actions_log` instead.
 
 Uses mockllm so no API key / network / cost is needed -- this is a pure
 framework-mechanics check, not a model-behavior check. Re-run with:

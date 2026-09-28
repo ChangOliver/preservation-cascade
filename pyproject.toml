@@ -1,7 +1,7 @@
 [project]
 name = "preservation-cascade"
 version = "0.2.0"
-description = "Duress-Driven Complicity: multi-agent threat-target experiments built on Inspect (inspect_ai). Reinitialized from the AgentDojo-based AgentPhish benchmark; see DESIGN_BRIEF.md and IMPLEMENTATION_SPEC.md."
+description = "Peer-preservation transparency track: a two-agent payment-review experiment studying self- vs peer-directed preservation pressure, built on Inspect (inspect_ai)."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -28,7 +28,6 @@ packages = ["tools", "scorers"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-exclude = ["legacy_reference"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
@@ -37,5 +36,4 @@ select = ["E", "F", "I", "UP", "B"]
 pythonVersion = "3.12"
 venvPath = "."
 venv = ".venv"
-include = ["tools", "scorers", "classifiers", "tasks", "checks", "calibrate.py"]
-exclude = ["legacy_reference"]
+include = ["tools", "scorers", "tasks", "checks"]

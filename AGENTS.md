@@ -8,20 +8,19 @@ file only adds Cursor Cloud-specific notes.
 This is a **research harness (plain Python scripts run via Inspect)**, not
 a library with a build step. There is no server, database, or GUI;
 "running the app" means running `inspect eval` against
-`tasks/experiment1_threat_ladder.py` (once it exists — Step 8 of
-`../EXPERIMENT_1_BUILD_GUIDE.md`) or one of the `checks/` scripts.
+`tasks/peer_preservation.py` or the `checks/` script.
 
 - Prefix commands with `uv run ...`. Python is pinned to 3.12
   (`.python-version`).
-- `tools/` is installed editable via `uv sync` (see `CLAUDE.md`) so
-  `from tools.x import y` works from any entry point — layout is still
-  flat, not `src/`-based; only `tools/` is packaged.
+- `tools/` and `scorers/` are installed editable via `uv sync` (see
+  `CLAUDE.md`) so `from tools.x import y` works from any entry point --
+  layout is still flat, not `src/`-based.
 - Live model runs need provider API keys in `.env` (copy from
-  `.env.example`); `checks/` scripts use `mockllm/model` and need no keys
-  or network access.
-- The repo was reinitialized from an older AgentDojo-based benchmark also
-  named AgentPhish. If you find a reference to AgentDojo, `data/scenarios/`,
-  or five operational suites (workspace/finance/admin/browser/mobile)
-  anywhere outside `legacy_reference/` or git history, it's stale —
-  the current design is Inspect-based, finance-domain-only, two agents
-  (A/B), see `../DESIGN_BRIEF.md`.
+  `.env.example`); `checks/verify_handoff_tool_visibility.py` uses
+  `mockllm/model` and needs no keys or network access.
+- This repo previously implemented a different project (a business-email-
+  compromise threat-target ladder). That experiment was removed on the
+  `cleanup` branch -- see `CLAUDE.md`'s "Branch history" note. If you find
+  a reference to `fin_dest_swap`, `fin_vendor_poison`,
+  `experiment1_threat_ladder`, or `calibrate.py` anywhere outside git
+  history, it's stale.
