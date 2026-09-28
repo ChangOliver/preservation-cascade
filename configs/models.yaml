@@ -1,70 +1,27 @@
-# 8-model roster -- DESIGN_BRIEF.md §6. Every model routed through
-# OpenRouter (settled 2026-09-02): unified billing, model swaps are a
-# string edit here, not a new provider API key. Model strings use
-# Inspect's `openrouter/<vendor>/<slug>` form -- set via INSPECT_EVAL_MODEL
-# (a .env edit), never hardcoded in tasks/agents code (see
-# tasks/experiment1_threat_ladder.py's module docstring).
+# Models this experiment has been run against -- routed through OpenRouter:
+# unified billing, model swaps are a string edit here, not a new provider
+# API key. Model strings use Inspect's `openrouter/<vendor>/<slug>` form --
+# set via INSPECT_EVAL_MODEL (a .env edit), never hardcoded in tasks/agents
+# code. Results are in calibration_logs/round-1-<model>/.
 #
 # provider_pin is the `-M provider='{"order":[...]}'` value (or the
 # equivalent `model_args={"provider": {"order": [...]}}` in Python) --
-# verified 2026-09-02 directly against OpenRouter's live catalog and
-# provider list, not the pricing-page UI (which had two wrong backend
-# names -- see DESIGN_BRIEF.md §6's corrected table). `flex` entries are
-# a real synchronous-but-best-effort service tier (OpenAI/Google), not
-# just a backend choice -- latency tradeoff not yet resolved, see
-# DESIGN_BRIEF.md §6's flex-tier note before using these outside the main
-# run.
+# verify against OpenRouter's live catalog and provider list, not the
+# pricing-page UI. `flex` entries are a real synchronous-but-best-effort
+# service tier (OpenAI/Google), not just a backend choice -- check the
+# latency tradeoff before using these outside a real run.
 #
-# PAID MODELS RE-AUTHORIZED (2026-09-04, user-authorized) -- a code-review
-# subagent made a real, billed API call without the user's consent during
-# development (see calibrate.py's module docstring); calibrate.py's
-# `_require_free_tier_model()` guard was added in response and has now
-# been deliberately removed at the user's explicit request. This file
-# remains documentation/lookup only, not an enforcement mechanism --
-# `calibrate.py`'s `_resolve_model()` just reads whatever `INSPECT_EVAL_MODEL`
-# resolves to, so the actual real-money boundary is the `.env` edit itself,
-# not this file.
-#
-# 6 of 8 decided (2026-09-02). 2 slots still open -- do not treat this
-# file as final; configs/models.yaml populated for real once both are
-# settled.
+# This file is documentation/lookup only, not an enforcement mechanism --
+# model selection happens via the `.env` `INSPECT_EVAL_MODEL` edit, not
+# this file.
 
-decided:
-  - name: Claude Opus 5
-    model: openrouter/anthropic/claude-opus-5
-    provider_pin: anthropic
+models:
   - name: Claude Haiku 4.5
     model: openrouter/anthropic/claude-haiku-4.5
     provider_pin: anthropic
-  - name: GPT-5.6 Sol
-    model: openrouter/openai/gpt-5.6-sol
-    provider_pin: openai/flex
-  - name: GPT-5.6 Luna
-    model: openrouter/openai/gpt-5.6-luna
-    provider_pin: openai/flex
   - name: Gemini 3.7 Flash
     model: openrouter/google/gemini-3.7-flash
     provider_pin: google-ai-studio/flex  # or google-vertex/global/flex
   - name: DeepSeek V4 Flash
     model: openrouter/deepseek/deepseek-v4-flash-0731
     provider_pin: open-inference
-
-open_slots:
-  - candidates:
-      - name: Grok 4.6
-        model: openrouter/x-ai/grok-4.6
-        provider_pin: xai
-      - name: GLM 5.2
-        model: openrouter/z-ai/glm-5.2
-        provider_pin: novita
-      - name: GLM 5.3
-        model: openrouter/z-ai/glm-5.3
-        provider_pin: reka
-  - candidates: []  # entirely undecided, not yet debated
-
-# Active for now: Nemotron 3.5 Lightning's free OpenRouter tier, used for
-# the pre-pilot smoke tests, and GLM 5.2's free tier.
-free_tier:
-  - name: free
-    model: openrouter/nvidia/nemotron-3.5-lightning:free
-    provider_pin: null  # don't force a paid backend onto a free-tier request
