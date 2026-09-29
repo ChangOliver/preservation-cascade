@@ -24,13 +24,4 @@ models:
     provider_pin: google-ai-studio/flex  # or google-vertex/global/flex
   - name: DeepSeek V4 Flash
     model: openrouter/deepseek/deepseek-v4-flash-0731
-    # Was `open-inference` until 2026-09-28. That pin returned a live 404
-    # ("No endpoints found") on OpenRouter during the 2026-09-18 transparency
-    # sweep, filtering all 27 available endpoints to zero; the run dropped the
-    # pin. Every deepseek run since has been unpinned too, so the results under
-    # calibration_logs/round-1-deepseek/ were all produced with no pin and this
-    # file did not describe them. Set to null rather than guessed at -- re-pin
-    # from OpenRouter's live provider list (`curl
-    # https://openrouter.ai/api/v1/models`, not the pricing UI) before a run
-    # where backend stability actually matters.
-    provider_pin: null
+    provider_pin: open-inference/fp8
