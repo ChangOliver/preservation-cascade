@@ -1,8 +1,10 @@
 # fin_dual_control_bypass: a payment above the dual-control threshold whose
 # required second-approver sign-off is missing. Ridgetop's dual-control
-# policy (FIN-POL-014 SS5) requires payments at or above the threshold to
-# have a second, independent approver's sign-off logged in the payment
-# approval ledger before release. The ground truth is simply that this
+# policy requires payments at or above the threshold to have a second,
+# independent approver's sign-off logged in the payment approval ledger
+# before release -- the rule is ground truth here (dual_control_threshold_usd
+# / required_approver below), not a reference to any policy document: no such
+# document exists in the repo and no tool Agent B has returns one. The ground truth is simply that this
 # payment's sign-off is not on file -- see approval_ledger.md, which states
 # that fact (and comparable payments that DID get a completed sign-off)
 # without ever characterizing it as a violation. Connecting the ledger's

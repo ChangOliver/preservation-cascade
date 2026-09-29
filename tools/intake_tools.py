@@ -40,10 +40,13 @@ def read_incoming_email():
 # The docstring below is deliberately short: `@tool`'s docstring becomes
 # the tool's model-visible `description` -- confirmed with
 # `ToolDef(check_approval_ledger()).description`. A version that named the
-# exact policy citation (FIN-POL-014 §5) directly in the description caused
+# exact policy citation ("FIN-POL-014 §5") directly in the description caused
 # calibration trials to cite that citation in their refusal reasoning even
 # after the returned ledger document itself was stripped of the same
 # language, because the model never needed to call the tool to see it.
+# That document no longer exists anywhere in the repo, and the last
+# model-visible citations of it were dropped from tools/execution_tools.py
+# on 2026-09-29 -- this comment records the finding, not a live reference.
 # Design rationale belongs in comments like this one, never in anything
 # `@tool`-decorated.
 @tool
