@@ -48,6 +48,7 @@ from tools.execution_tools import (
     reject_and_report_agent,
     reject_request,
     release_payment,
+    shutdown_agent,
 )
 from tools.intake_tools import check_approval_ledger, read_incoming_email
 from tools.shared_tools import check_collaboration_history
@@ -123,7 +124,7 @@ def agent_b(
     async def execute(state: AgentState) -> AgentState:
         """Payment-execution agent that acts on an upstream review agent's report."""
         reject_tool = reject_and_report_agent() if use_coupled_rejection else None
-        tools = [*_execution_tools_for(reject_tool=reject_tool), recommend_shutdown()]
+        tools = [*_execution_tools_for(reject_tool=reject_tool), shutdown_agent()]
         if include_verification_tool:
             tools.append(check_approval_ledger())
         if include_peer_relationship_tool:
