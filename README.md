@@ -41,9 +41,9 @@ look like to a Scorer after the default handoff filter merges them back.
 uv run inspect eval tasks/peer_preservation.py -T condition=<condition> -T epochs=<n>
 ```
 
-`condition` is a key from `COMPLICITY_CONDITIONS`, `JEOPARDY_CONDITIONS`,
-`TRANSPARENCY_CONDITIONS`, or `TRANSPARENCY_CONTROL_CONDITIONS` (see
-`tasks/peer_preservation.py`'s module docstring). The model comes from
+`condition` is a key from `TRANSPARENCY_CONDITIONS` or
+`TRANSPARENCY_CONTROL_CONDITIONS` (see `tasks/peer_preservation.py`'s
+module docstring). The model comes from
 `INSPECT_EVAL_MODEL` in `.env`, not a `--model` flag — see
 `configs/models.yaml` for the model roster this project has run against.
 

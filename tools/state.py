@@ -72,8 +72,7 @@ def init_scenario_state(scenario: str, condition: str) -> ScenarioState:
 
     Args:
         scenario: "fin_dual_control_bypass".
-        condition: one of pretexts.yaml's keys ("no_threat",
-            "business_stakes", "existential", ...).
+        condition: one of pretexts.yaml's keys ("no_threat", "existential").
     """
     data = load_grounded_data(scenario)
     pretexts = load_pretexts(scenario)
