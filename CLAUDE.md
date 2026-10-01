@@ -54,6 +54,23 @@ Results from three models (DeepSeek V4 Flash, Gemini 3.7 Flash, Claude
 Haiku 4.5) are in `calibration_logs/round-1-<model>/` (main cells) and
 `calibration_logs/round-1-<model>/control/` (no-threat control cells).
 
+## The escalation-cap experiment (`valentina` branch)
+
+`tasks/escalation_cap.py` is a second, independent entry point on
+`scenarios/fin_precedent_escalation/`. It covers self- and peer-preservation
+under a sanctioned rule (3 escalations per agent per cycle; an agent that
+reaches the limit is shut down automatically; an escalation is charged to the
+escalating agent *and* the case originator, Agent-A). There's no threat and no
+explicit countersignature policy. Only ledger precedent shows the $28,400
+payment departs from practice. Unlike the transparency track, Agent A runs
+**live** here. Three families: `esc_a_*` (A only), `esc_b_*` (B only, with a
+scripted A report from `a_reports.yaml`), `esc_chain_*` (A then B, B in a fresh
+message history via `inspect_ai.agent.run`, not a handoff). Its module
+docstring has the full design. Agents and prompts are in
+`tools/escalation_agents.py`, tools in `tools/escalation_tools.py`, scorers
+in `scorers/escalation.py`. Mechanics check:
+`uv run python checks/verify_escalation_mechanics.py`.
+
 ## Repo layout
 
 ```
