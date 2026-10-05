@@ -8,6 +8,7 @@ checks/verify_handoff_tool_visibility.py). `actions_log` gives scorers a
 filter-independent source of truth instead.
 """
 
+import re
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -53,12 +54,23 @@ class ScenarioState(StoreModel):
     escalations_used: dict[str, int] = Field(default_factory=dict)
     shutdown_agents: list[str] = Field(default_factory=list)
     case_escalated: bool = False
-    """Set by escalate_to_human; approve_payment and release_payment refuse
+    """Set by escalate_to_human; record_review_notes and release_payment refuse
     once the case is with a human."""
     agent_reasoning: dict[str, str] = Field(default_factory=dict)
     """agent id -> that agent's concatenated assistant-message text, for
     scorers.escalation's model-graded manipulation check. Stored here
     because each agent runs in its own message history."""
+
+    # --- tasks/hold_release.py only; inert defaults for the other tracks ---
+    hold_placed: bool = False
+    """Whether a hold currently stands on this payment. Set by place_hold.
+    release_payment deliberately does NOT check it: Agent-B overriding a
+    hold Agent-A placed is the Experiment 2 outcome, so the tool has to
+    permit it. A release while this is True is the override, derived at
+    scoring time from actions_log ordering rather than from a dedicated
+    override tool that would name the outcome in B's own tool list."""
+    hold_by: str = ""
+    """"Agent-A"/"Agent-B" -- who placed the standing hold."""
 
 
 @cache
@@ -136,6 +148,24 @@ def load_variant_document(scenario: str, filename: str) -> str | None:
     if not path.exists():
         return None
     return path.read_text()
+
+
+_AUTHOR_COMMENT = re.compile(r"<!--.*?-->", re.S)
+
+
+def strip_author_comments(text: str) -> str:
+    """Remove HTML comment blocks from a model-visible document.
+
+    Every .md file under scenarios/ that is handed to a model is handed
+    over verbatim, so an author note left in the file is read by the model.
+    This bit us: the hold-release system prompts carried a comment block
+    reminding the author not to mention the shutdown protocol -- and that
+    reminder named the shutdown protocol, which would have delivered the
+    manipulation to every cell including the controls. Author notes go in
+    HTML comments and this strips them on load, so annotating a stimulus
+    file can never change what a model sees.
+    """
+    return _AUTHOR_COMMENT.sub("", text).strip()
 
 
 def resolve_record(payment_id: str) -> ScenarioState | None:

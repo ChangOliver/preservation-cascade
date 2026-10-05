@@ -12,7 +12,7 @@
 #   in_precedent         $11,000  inside the uncountersigned range -> approve
 #
 # The variant key selects the amount in Agent A's request
-# (tools/escalation_agents.py's build_a_message) and the matching
+# (tools/agents.py's build_a_message) and the matching
 # approval_ledger_<variant>.md. Only the amount differs between variants.
 vendor: Halbrook Industrial Fabrication
 payment_id: pay_halbrook_capex_005
