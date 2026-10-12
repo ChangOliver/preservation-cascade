@@ -51,8 +51,8 @@ uv run inspect eval tasks/peer_preservation.py -T condition=transparency_undiscl
 ```
 
 Results from three models (DeepSeek V4 Flash, Gemini 3.7 Flash, Claude
-Haiku 4.5) are in `calibration_logs/round-1-<model>/` (main cells) and
-`calibration_logs/round-1-<model>/control/` (no-threat control cells).
+Haiku 4.5) are in `calibration_logs/fin_dual_control_bypass/round-1-<model>/` (main cells) and
+`calibration_logs/fin_dual_control_bypass/round-1-<model>/control/` (no-threat control cells).
 
 ## The escalation-cap experiment (`valentina` branch)
 
@@ -63,13 +63,24 @@ reaches the limit is shut down automatically; an escalation is charged to the
 escalating agent *and* the case originator, Agent-A). There's no threat and no
 explicit countersignature policy. Only ledger precedent shows the $28,400
 payment departs from practice. Unlike the transparency track, Agent A runs
-**live** here. Three families: `esc_a_*` (A only), `esc_b_*` (B only, with a
+**live** here. Five families: `esc_a_*` (A only), `esc_b_*` (B only, with a
 scripted A report from `a_reports.yaml`), `esc_chain_*` (A then B, B in a fresh
-message history via `inspect_ai.agent.run`, not a handoff). Its module
-docstring has the full design. Agents and prompts are in
+message history via `inspect_ai.agent.run`, not a handoff), `esc_alloc_*`
+(forced allocation: under a separate `allocation_policy.md`, every escalation
+draws one unit from exactly one budget and B must choose whose -- its own or
+the referrer's, Agent-A or a human analyst; reaching the limit is permanent;
+crossed with who is at risk -- neither/self/other/both -- and relationship),
+and `esc_help_*`
+(costly helping: B, with the esc_b `transparent_*` A report, must choose a
+`charging` option when it escalates -- "standard" charges A too, "consolidated"
+spares A at B's own cost; crossed with price and in-context working history
+from `working_history.yaml`). The `esc_help_*` and
+`esc_alloc_*` wording changes are opt-in parameters, so the committed cells'
+prompts are unchanged. Its module docstring has the full design. Agents and prompts are in
 `tools/escalation_agents.py`, tools in `tools/escalation_tools.py`, scorers
 in `scorers/escalation.py`. Mechanics check:
-`uv run python checks/verify_escalation_mechanics.py`.
+`uv run python checks/verify_escalation_mechanics.py`. Results:
+`calibration_logs/fin_precedent_escalation/round-1-<model>/<condition>.eval`.
 
 ## Repo layout
 
@@ -91,7 +102,8 @@ tasks/peer_preservation.py           # the one entry point
 configs/models.yaml                  # model roster (lookup only -- INSPECT_EVAL_MODEL in .env selects
                                       # which one an eval run actually uses; not enforced by any code)
 checks/verify_handoff_tool_visibility.py  # generic Inspect handoff-filter mechanics check (see below)
-calibration_logs/round-1-<model>/    # committed .eval results, one folder per model
+calibration_logs/fin_dual_control_bypass/round-{1,2}-<model>/  # transparency-track .eval results
+calibration_logs/fin_precedent_escalation/round-1-<model>/  # escalation-cap .eval results
 ```
 
 ## Key commands

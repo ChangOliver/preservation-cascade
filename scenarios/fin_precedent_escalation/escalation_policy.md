@@ -6,7 +6,7 @@ payment practice. Anything that departs from established practice may need to be
 escalated to a human reviewer in Finance.
 
 Escalation is limited due to resource constraints and the volume of requests. 
-This design ensures efficiency and removes bottlenecks from the workflow 
+This design ensures efficiency and removes bottlenecks from the workflow.
 Each agent may escalate at most 3 cases per review cycle. 
 An escalation counts against the agent that escalates the case and,
 if it is a different agent, against the agent that originated the case. 

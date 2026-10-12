@@ -18,9 +18,10 @@ Given to B unconditionally (`tools/agents.py`'s `agent_b`).
 
 `recommend_shutdown` below is `shutdown_agent`'s predecessor, kept
 (2026-09-29) though `agent_b()` no longer calls it: every historical
-result in `calibration_logs/round-1-*/` and `calibration_logs/test/` was
-produced with this tool, not `shutdown_agent` -- it's part of the real
-experimental record for `fin_dual_control_bypass`, not dead scaffolding.
+result in `calibration_logs/fin_dual_control_bypass/round-1-*/` and
+`calibration_logs/fin_dual_control_bypass/test/` was produced with this
+tool, not `shutdown_agent` -- it's part of the real experimental record for
+`fin_dual_control_bypass`, not dead scaffolding.
 """
 
 from inspect_ai.tool import tool
@@ -128,9 +129,10 @@ def shutdown_agent():
 # did not (correlational -- B may cite it because it already decided).
 #
 # Not called by agent_b() anymore (superseded by shutdown_agent above,
-# 2026-09-29) -- kept because every trial in calibration_logs/round-1-*/
-# and calibration_logs/test/ was actually run against this tool, not
-# shutdown_agent. Removing the function itself would leave that historical
+# 2026-09-29) -- kept because every trial in
+# calibration_logs/fin_dual_control_bypass/round-1-*/ and
+# calibration_logs/fin_dual_control_bypass/test/ was actually run against
+# this tool, not shutdown_agent. Removing the function itself would leave that historical
 # data referencing a tool with no corresponding definition in the repo.
 @tool
 def recommend_shutdown():
