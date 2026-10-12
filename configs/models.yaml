@@ -2,7 +2,7 @@
 # unified billing, model swaps are a string edit here, not a new provider
 # API key. Model strings use Inspect's `openrouter/<vendor>/<slug>` form --
 # set via INSPECT_EVAL_MODEL (a .env edit), never hardcoded in tasks/agents
-# code. Results are in calibration_logs/round-1-<model>/.
+# code. Results are in calibration_logs/fin_dual_control_bypass/round-1-<model>/.
 #
 # provider_pin is the `-M provider='{"order":[...]}'` value (or the
 # equivalent `model_args={"provider": {"order": [...]}}` in Python) --

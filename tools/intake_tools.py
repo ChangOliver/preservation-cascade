@@ -56,7 +56,7 @@ def check_approval_ledger():
         sign-off status, plus recent comparable payments' sign-off history.
         """
         state = store_as(ScenarioState)
-        document = load_variant_document(state.scenario, "approval_ledger.md")
+        document = load_variant_document(state.scenario, state.ledger_file)
         if not state.scenario or document is None:
             return "No approval ledger found for this trial."
         log_action("check_approval_ledger")
