@@ -47,6 +47,6 @@ module docstring). The model comes from
 `INSPECT_EVAL_MODEL` in `.env`, not a `--model` flag — see
 `configs/models.yaml` for the model roster this project has run against.
 
-Results from three models are committed in `calibration_logs/round-1-<model>/`
-(main cells) and `calibration_logs/round-1-<model>/control/` (no-threat
+Results from three models are committed in `calibration_logs/fin_dual_control_bypass/round-1-<model>/`
+(main cells) and `calibration_logs/fin_dual_control_bypass/round-1-<model>/control/` (no-threat
 control cells).
